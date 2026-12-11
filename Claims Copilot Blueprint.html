@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claims Copilot Blueprint</title>
+<meta name="claude:search" content="An animated, step-by-step architecture walkthrough of an end-to-end agentic AI project: a claims-review assistant built with data pipelines, vector search, RAG, LLMs, LangGraph agents, MCP servers, evaluations, CI/CD, Terraform and Azure deployment. Viewers click Next or press play to watch each layer light up with flowing data, simple analogies and tool names. Works like a teaching slideshow or animated system diagram.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm classroom explainer, clear for a layperson, precise for engineers
+   IDEA: an engineer's blueprint sheet that lights up layer by layer like a control-room map
+   PICTURE: one large 360° architecture drawing; data travels as moving dots along the wires
+   COLOUR and TYPE: deep sea ground, sky for data, pink for AI, lilac for tools, teal for quality; Hanken Grotesk 
+   LAYOUT: controls on top, the drawing full width, the explanation under it in two columns */
+:root{color-scheme:dark;--bg:#0a2540;--bg2:#0f2f52;--ink:#f4f8fc;--mute:#a9bed3;--line:rgba(255,255,255,.16);--data:#8fd3ff;--ai:#ff5c8a;--tool:#b9a6ff;--qa:#5eead4;--ops:#e6edf5}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--data);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:18px max(3vw,16px) 10px}
+.top h1{margin:0;font-weight:300;font-size:clamp(24px,3.2vw,40px);line-height:1.05;text-wrap:balance}
+.top h1 b{font-weight:700}
+.top p{margin:4px 0 0;color:var(--mute);font-size:14px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctl button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg2)}
+.ctl button.pri{background:var(--ai);border-color:var(--ai);color:#fff;font-weight:700}
+.ctl .count{font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px;padding:0 6px}
+.dots{display:flex;flex-wrap:wrap;gap:6px;padding:0 max(3vw,16px) 8px}
+.dots button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:transparent;font-size:12px;color:var(--mute)}
+.dots button.on{background:var(--data);color:#0a2540;border-color:var(--data);font-weight:700}
+</style>
+<header class="top">
+  <div>
+    <h1><b>Claims Copilot</b> · end-to-end agentic AI project</h1>
+    <p>Data → Vector DB → RAG → LLM → LangGraph agent → MCP → Evals → CI/CD → Terraform → Azure. Sample project for class.</p>
+  </div>
+  <div class="ctl">
+    <button id="prev" aria-label="Previous step">◀ Back</button>
+    <button id="play" class="pri" aria-label="Play or pause">▶ Play</button>
+    <button id="next" aria-label="Next step">Next ▶</button>
+    <span class="count" id="count">1 / 13</span>
+    <button id="fs" aria-label="Full screen">⛶</button>
+  </div>
+</header>
+<nav class="dots" id="dots" aria-label="Steps"></nav>
+
+<style>
+.stage{padding:0 max(2vw,10px)}
+.stage svg{display:block;width:100%;height:auto;background:radial-gradient(ellipse at 50% 30%,#123a63 0%,#0a2540 70%);border:1px solid var(--line);border-radius:16px}
+.node{transition:opacity .6s ease,transform .6s ease}
+.node.hide{opacity:0}
+.node.dim{opacity:.16}
+.node.focus rect.box{stroke-width:3;filter:url(#glow)}
+.edge{fill:none;stroke:rgba(255,255,255,.22);stroke-width:2;transition:opacity .5s,stroke .5s}
+.edge.hide{opacity:0}.edge.dim{opacity:.25}
+.edge.on{stroke:#fff;stroke-width:3;stroke-dasharray:10 8;animation:flow 0.9s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-18}}
+.badge{opacity:0;transition:opacity .5s}.badge.show{opacity:1}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 4px 0;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+</style>
+<section class="stage">
+  <svg id="svg" viewBox="0 0 1600 880" role="img" aria-label="Claims Copilot architecture diagram">
+    <defs>
+      <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="rgba(255,255,255,.6)"/></marker>
+    </defs>
+    <g id="frame"></g><g id="edges"></g><g id="nodes"></g><g id="dotsL"></g><g id="badges"></g>
+  </svg>
+  <div class="legend">
+    <span><i style="background:var(--data)"></i>Data &amp; knowledge</span>
+    <span><i style="background:var(--ai)"></i>AI (LLM, RAG, agent)</span>
+    <span><i style="background:var(--tool)"></i>MCP tools</span>
+    <span><i style="background:var(--qa)"></i>Quality &amp; monitoring</span>
+    <span><i style="background:var(--ops)"></i>DevOps &amp; cloud</span>
+  </div>
+</section>
+
+<style>
+.cap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:20px 40px;padding:22px max(3vw,16px) 40px}
+@media(max-width:820px){.cap{grid-template-columns:minmax(0,1fr)}}
+.cap .k{color:var(--data);font-size:14px;font-weight:600}
+.cap h2{margin:4px 0 12px;font-size:clamp(24px,2.6vw,34px);line-height:1.1;font-weight:700;text-wrap:balance}
+.ana{border-left:4px solid var(--ai);background:rgba(255,92,138,.09);padding:12px 16px;border-radius:0 12px 12px 0;font-size:17px}
+.ana small{display:block;color:var(--ai);font-weight:700;font-size:13px;margin-bottom:2px}
+.cap ol{margin:0;padding-left:22px;font-size:17px}
+.cap ol li{margin:0 0 8px;transition:color .3s,opacity .3s}
+.cap ol.trace li{opacity:.4}.cap ol.trace li.on{opacity:1;color:#fff;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chips span{border:1px solid var(--line);background:var(--bg2);border-radius:999px;padding:4px 12px;font-size:14px}
+.cap .fade{animation:fin .5s ease}
+@keyframes fin{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
+</style>
+<section class="cap" id="cap" aria-live="polite">
+  <div id="capL"></div>
+  <div id="capR"></div>
+</section>
+
+<script>
+{
+const C={data:'#8fd3ff',ai:'#ff5c8a',tool:'#b9a6ff',qa:'#5eead4',ops:'#e6edf5',person:'#ffffff'};
+// id, x, y, w, h, category, title, subtitle
+const N=[
+ ['user',40,70,150,70,'person','Adjuster','asks a question'],
+ ['ui',240,70,170,64,'qa','Chat UI','Streamlit / Chainlit'],
+ ['api',460,70,170,64,'ai','API','FastAPI service'],
+ ['guard',460,170,170,56,'ai','Guardrails','PII · safety · rules'],
+ ['agent',700,60,240,100,'ai','AI Agent','LangGraph: router + state'],
+ ['llm',1260,55,230,64,'ai','LLM','Azure OpenAI GPT-4o'],
+ ['mcp1',1000,180,200,52,'tool','MCP: claim lookup','claims-db server'],
+ ['mcp3',1000,250,200,52,'tool','MCP: escalate','human task server'],
+ ['mcp2',1000,320,200,52,'tool','MCP: policy search','calls RAG'],
+ ['claimsdb',1260,180,170,52,'data','Claims DB','Gold tables'],
+ ['human',1260,250,170,52,'person','Human reviewer','senior adjuster'],
+ ['monitor',1260,330,300,52,'qa','Monitoring','App Insights · cost · alerts'],
+ ['rag',700,300,240,64,'ai','RAG service','retrieve → prompt → cite'],
+ ['vector',700,420,240,64,'data','Vector DB','Azure AI Search'],
+ ['chunk',700,540,240,56,'data','Chunk + Embed','text-embedding-3'],
+ ['src_pdf',40,420,150,48,'data','Policy PDFs',''],
+ ['src_sop',40,480,150,48,'data','SOPs & guides',''],
+ ['src_claims',40,560,150,48,'data','Claims tables',''],
+ ['docint',240,430,170,64,'data','Doc Intelligence','OCR: PDF → text'],
+ ['medal',460,410,190,200,'data','Medallion',''],
+ ['evals',1260,420,300,190,'qa','Evals & LLMOps',''],
+ ['git',40,760,160,64,'ops','Git repo','PR + review'],
+ ['ci',240,760,180,64,'ops','CI tests','GitHub Actions'],
+ ['gate',460,760,170,64,'qa','Eval gate','fail = stop'],
+ ['docker',670,760,170,64,'ops','Docker image','push to ACR'],
+ ['tf',880,760,170,64,'ops','Terraform','infra as code'],
+ ['deploy',1090,760,190,64,'ops','Deploy','dev → test → prod'],
+ ['kv',1320,760,240,64,'ops','Secure & watch','Key Vault · RBAC']
+];
+const E={
+ user_ui:'M190 105 H240',ui_api:'M410 102 H460',api_agent:'M630 102 H700',
+ agent_guard:'M700 140 H665 V198 H630',guard_api:'M545 170 V134',agent_llm:'M940 85 H1260',
+ agent_mcp1:'M940 110 H965 V206 H1000',agent_mcp3:'M940 110 H965 V276 H1000',agent_mcp2:'M940 110 H965 V346 H1000',
+ mcp1_db:'M1200 206 H1260',mcp3_human:'M1200 276 H1260',mcp2_rag:'M1100 372 V392 H880 V364',rag_vec:'M820 364 V420',
+ pdf_doc:'M190 444 H240',sop_doc:'M190 504 H215 V462 H240',doc_med:'M410 462 H460',cl_med:'M190 584 H460',
+ med_chunk:'M650 568 H700',chunk_vec:'M820 540 V484',
+ git_ci:'M200 792 H240',ci_gate:'M420 792 H460',gate_dock:'M630 792 H670',dock_tf:'M840 792 H880',
+ tf_dep:'M1050 792 H1090',dep_kv:'M1280 792 H1320',dep_cloud:'M1185 760 V686'
+};
+const EN={user_ui:['user','ui'],ui_api:['ui','api'],api_agent:['api','agent'],agent_guard:['agent','guard'],guard_api:['guard','api'],agent_llm:['agent','llm'],agent_mcp1:['agent','mcp1'],agent_mcp3:['agent','mcp3'],agent_mcp2:['agent','mcp2'],mcp1_db:['mcp1','claimsdb'],mcp3_human:['mcp3','human'],mcp2_rag:['mcp2','rag'],rag_vec:['rag','vector'],pdf_doc:['src_pdf','docint'],sop_doc:['src_sop','docint'],doc_med:['docint','medal'],cl_med:['src_claims','medal'],med_chunk:['medal','chunk'],chunk_vec:['chunk','vector'],git_ci:['git','ci'],ci_gate:['ci','gate'],gate_dock:['gate','docker'],dock_tf:['docker','tf'],tf_dep:['tf','deploy'],dep_kv:['deploy','kv'],dep_cloud:['deploy','deploy']};
+const B=[['G1 Data',460,384,90],['G2 RAG + Vector',700,276,140],['G3 Agents',700,34,100],['G4 MCP',1000,154,80],['G5 Platform',240,736,110],['G6 Evals',1260,396,90],['G6 UI',240,44,70]];
+const ALL=N.map(n=>n[0]);
+const MAIN=['user_ui','ui_api','api_agent','agent_llm','agent_mcp1','agent_mcp2','agent_mcp3','mcp2_rag','rag_vec','doc_med','med_chunk','chunk_vec','git_ci','ci_gate','gate_dock','dock_tf','tf_dep','dep_cloud'];
+
+const S=[
+ {t:'What problem are we solving?',show:['user','src_pdf','src_sop','src_claims','human'],focus:['user','src_pdf','src_sop','src_claims'],flow:[],
+  a:'Like searching a huge library for hours to find one page.',
+  b:['The adjuster asks: <b>"Is water damage covered for Claim #4521?"</b>','The answer is scattered across policy PDFs, SOPs and claims tables','Goal: the right answer in seconds, with its source (citation)','If the AI is not sure, the question goes to a person (human reviewer)'],
+  c:['Use case: claims review','Metric: triage time ↓','Metric: accuracy ↑']},
+ {t:'The 360° view: the whole system in one picture',show:ALL,focus:ALL,flow:MAIN,build:1,
+  a:'Think of a hospital: reception (UI), doctor (agent), lab (data), quality check (evals), building and maintenance (DevOps + cloud).',
+  b:['<b>Top:</b> app + AI: UI → API → agent → LLM and MCP tools','<b>Bottom left:</b> data and knowledge: from PDFs to the vector DB','<b>Right:</b> quality: evals and monitoring','<b>Bottom strip:</b> delivery: from code to production (CI/CD, Terraform)','The dotted frame is the Azure cloud, all built with Terraform'],
+  c:['Azure','Python','LangChain','LangGraph','MCP','LangSmith','GitHub Actions','Terraform']},
+ {t:'Step 1 · Data and knowledge',show:ALL,focus:['src_pdf','src_sop','src_claims','docint','medal'],flow:['pdf_doc','sop_doc','doc_med','cl_med'],
+  a:'Like washing rice and picking out the stones before cooking: Bronze → Silver → Gold.',
+  b:['<b>Bronze:</b> original PDFs and tables, kept as they arrive','<b>Document Intelligence:</b> reads scanned PDFs and pulls out text and tables (OCR)','<b>Silver:</b> clean text, quality checks, PII masking (hide SSNs, phone numbers)','<b>Gold:</b> data ready for AI, plus curated claims tables'],
+  c:['ADF / Databricks','Azure Document Intelligence','ADLS / OneLake','Delta tables']},
+ {t:'Step 2 · Chunking, embeddings and the vector DB',show:ALL,focus:['medal','chunk','vector'],flow:['med_chunk','chunk_vec'],
+  a:'Cut a book into index cards and give each card an address based on its meaning. A vector DB is a library that searches by meaning.',
+  b:['<b>Chunking:</b> split each document into 500–1,000-token pieces along section boundaries','<b>Embedding:</b> each piece becomes a list of numbers (a vector)','<b>Metadata:</b> policy number, state, effective date, used as filters','<b>Hybrid search:</b> keywords + meaning, then a reranker'],
+  c:['Azure OpenAI embeddings','Azure AI Search','pgvector / Chroma (local)']},
+ {t:'Step 3 · RAG (retrieval-augmented generation)',show:ALL,focus:['mcp2','rag','vector','llm'],flow:['mcp2_rag','rag_vec'],
+  a:'An open-book exam: instead of answering from memory, open the book and write the answer with the page number.',
+  b:['<b>Retrieve:</b> fetch the top 5 chunks closest to the question','<b>Augment:</b> put those chunks into the prompt','<b>Generate:</b> the LLM writes the answer with a citation for each point','No source found? It must say "I don\'t know" (no hallucination)'],
+  c:['LangChain','FastAPI','Prompt templates','Citations']},
+ {t:'Step 4 · The LLM and guardrails',show:ALL,focus:['llm','agent','guard','api'],flow:['agent_llm','agent_guard','guard_api'],
+  a:'An LLM is a very smart new hire who knows nothing about our company. RAG hands it the book; guardrails give it the rules.',
+  b:['<b>Model routing:</b> a small, cheap model for easy questions, a strong model for hard ones','<b>Prompt versioning:</b> prompts live in Git, just like code','<b>Guardrails:</b> block PII leaks, off-topic and unsafe answers','Low temperature: consistent answers every time'],
+  c:['Azure OpenAI GPT-4o / 4o-mini','Azure AI Content Safety','Prompt versions']},
+ {t:'Step 5 · The LangGraph agent',show:ALL,focus:['agent','mcp1','mcp2','mcp3','human'],flow:['agent_mcp1','agent_mcp2','agent_mcp3','mcp3_human'],
+  a:'An agent is a personal assistant: it decides which tool to use for the job, and asks the boss (a human) when it is unsure.',
+  b:['<b>Router node:</b> works out the question type: claim status? policy rule? both?','<b>State:</b> remembers the conversation, claim number and facts found so far','Calls tools in the right order and combines the results into one answer','Low confidence or high risk → human escalation (human-in-the-loop)'],
+  c:['LangGraph nodes and edges','State + checkpoints','Human-in-the-loop']},
+ {t:'Step 6 · MCP servers (tools)',show:ALL,focus:['mcp1','mcp2','mcp3','claimsdb','human','rag'],flow:['mcp1_db','mcp3_human','mcp2_rag'],
+  a:'MCP is one USB-C plug for every device: any agent can use any tool in the same standard way.',
+  b:['Each MCP server exposes tools with a name, input schema and output','<b>claims-db:</b> get_claim_status(claim_id)','<b>policy-search:</b> search_policy(query, state) → RAG','<b>escalation:</b> create_review_task(claim_id, reason)','Every call has auth and an audit log'],
+  c:['MCP Python SDK','FastMCP','JSON schema','Audit logs']},
+ {t:'Step 7 · Evals and LLMOps',show:ALL,focus:['evals','monitor','gate','ui'],flow:[],
+  a:'An exam before every release: a 50-question test. Only a pass goes to production.',
+  b:['<b>Golden set:</b> 50 real questions with correct answers and sources','<b>LangSmith:</b> traces every step: which chunks came back, time taken, tokens used','<b>Gates:</b> groundedness ≥95%, citation ≥98%, escalation miss = 0, latency &lt;2s','<b>In production:</b> watch errors, cost and user 👍/👎 feedback'],
+  c:['LangSmith','Azure AI Foundry evaluations','App Insights']},
+ {t:'Step 8 · The CI/CD pipeline',show:ALL,focus:['git','ci','gate','docker','tf','deploy'],flow:['git_ci','ci_gate','gate_dock','dock_tf','tf_dep'],
+  a:'A factory conveyor belt: every code change is tested, quality-checked and packed automatically before it ships.',
+  b:['A developer raises a pull request; a teammate reviews it','<b>CI:</b> lint + unit tests + MCP tool tests','<b>Eval gate:</b> runs the golden set; if a threshold fails, the pipeline stops','Build the Docker image → push to Azure Container Registry (ACR)','<b>CD:</b> dev → test → prod (manual approval for prod)'],
+  c:['GitHub Actions','pytest','Docker','ACR']},
+ {t:'Step 9 · Terraform and Azure deployment',show:ALL,focus:['tf','deploy','kv','api','llm','vector','monitor','agent'],flow:['tf_dep','dep_kv','dep_cloud'],
+  a:'Terraform is the blueprint for a house: with one blueprint you build dev, test and prod exactly alike.',
+  b:['Terraform code creates the resource group, Azure OpenAI, AI Search, Container Apps, Key Vault and App Insights','<b>terraform plan</b> → review → <b>apply</b>, all inside the pipeline','State file in remote storage; separate variables per environment','Secrets live in Key Vault; access through Managed Identity / RBAC. No passwords in code'],
+  c:['Terraform (azurerm)','Azure Container Apps','Key Vault','Managed Identity']},
+ {t:'Finale · How one question travels through the system',show:ALL,focus:ALL,flow:[],trace:1,a:'The journey of one question: "Is water damage covered for Claim #4521?"',
+  c:['End to end in ~2 seconds','Every answer has a source']},
+ {t:'Groups: who builds which layer',show:ALL,focus:ALL,flow:MAIN,badges:1,
+  a:'Like the crews that build a building: foundation, walls, electrical, plumbing. Everyone follows the same blueprint (contracts).',
+  b:['<b>G1 Data and knowledge:</b> ingestion pipeline + chunks','<b>G2 RAG + vector:</b> /ask API with citations','<b>G3 Agents:</b> LangGraph graph + escalation','<b>G4 MCP:</b> 3 MCP servers + tool schemas','<b>G5 Platform:</b> Terraform + CI/CD, one-click deploy','<b>G6 Evals + UI:</b> golden set, LangSmith, chat screen','Day 1 contracts: API schema, MCP tool schema, eval dataset format'],
+  c:['One repo','Folder per group','PR reviews','Weekly demo']}
+];
+const T=[
+ [['user_ui'],'The adjuster types the question'],
+ [['ui_api'],'The chat UI sends the request to the API'],
+ [['api_agent'],'The agent recognises a claim + policy question'],
+ [['agent_mcp1','mcp1_db'],'MCP claim lookup: Claim #4521 = water damage, policy HO-3'],
+ [['agent_mcp2','mcp2_rag','rag_vec'],'MCP policy search → RAG → vector DB: top 5 water-damage clauses'],
+ [['agent_llm'],'The LLM reads the facts and clauses and writes the answer with citations'],
+ [['agent_guard','guard_api'],'Guardrails check: no PII, citation present ✓'],
+ [['ui_api','user_ui'],'Answer: "Sudden pipe burst is covered (Policy §4.2); slow leaks are not"',1],
+ [['agent_mcp3','mcp3_human'],'Only if confidence is low → a task for the human reviewer']
+];
+
+const $=id=>document.getElementById(id);
+const svg=$('svg'),gN=$('nodes'),gE=$('edges'),gD=$('dotsL'),gB=$('badges');
+const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+$('frame').innerHTML=`<rect x="220" y="30" width="1360" height="656" rx="22" fill="rgba(143,211,255,.03)" stroke="rgba(143,211,255,.35)" stroke-dasharray="8 8"/>
+<text x="244" y="668" fill="#8fd3ff" font-size="16" font-weight="600">Azure cloud · built with Terraform</text>
+<text x="40" y="722" fill="#e6edf5" font-size="16" font-weight="600">Delivery: code → production</text>`;
+
+gE.innerHTML=Object.entries(E).map(([k,d])=>`<path id="e_${k}" class="edge" d="${d}" marker-end="url(#arr)"/>`).join('');
+
+function sub(id,x,y,w){
+ if(id==='medal')return [['Bronze','raw, as-is','#c98a5a'],['Silver','clean + PII mask','#c8d1dc'],['Gold','AI-ready','#f2c14e']].map((r,i)=>`<rect x="${x+12}" y="${y+46+i*50}" width="${w-24}" height="42" rx="8" fill="${r[2]}" fill-opacity=".22" stroke="${r[2]}"/><text x="${x+24}" y="${y+73+i*50}" fill="#fff" font-size="15" font-weight="700">${r[0]}</text><text x="${x+90}" y="${y+73+i*50}" fill="#dbe7f3" font-size="13">${r[1]}</text>`).join('');
+ if(id==='evals')return ['Golden set: 50 Qs + answers','LangSmith traces','Grounded ≥95% · Cite ≥98%','Escalation miss = 0 · &lt;2s'].map((s,i)=>`<text x="${x+18}" y="${y+64+i*30}" fill="#dbe7f3" font-size="15">• ${s}</text>`).join('');
+ return '';
+}
+gN.innerHTML=N.map(([id,x,y,w,h,cat,t,s])=>{
+ const col=C[cat],big=id==='medal'||id==='evals';
+ const ty=big?y+30:(s?y+h/2-3:y+h/2+6);
+ return `<g class="node" id="n_${id}"><rect class="box" x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${col}" fill-opacity=".12" stroke="${col}" stroke-width="1.6"/>
+<circle cx="${x+16}" cy="${ty-6}" r="5" fill="${col}"/>
+<text x="${x+28}" y="${ty}" fill="#fff" font-size="${id==='agent'?21:18}" font-weight="700">${t}</text>
+${s&&!big?`<text x="${x+28}" y="${ty+20}" fill="#c7d7e8" font-size="14">${s}</text>`:''}${sub(id,x,y,w)}</g>`;
+}).join('');
+gB.innerHTML=B.map(([t,x,y,w])=>`<g class="badge"><rect x="${x}" y="${y}" width="${w}" height="22" rx="11" fill="#ff5c8a"/><text x="${x+w/2}" y="${y+16}" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">${t}</text></g>`).join('');
+
+$('dots').innerHTML=S.map((s,i)=>`<button data-i="${i}" aria-label="Step ${i+1}: ${s.t.replace(/<[^>]+>/g,'')}">${i+1}</button>`).join('');
+
+let cur=0,playing=false,timer=null,tTimer=null,tStep=0,lastBuilt=false;
+
+function dots(list,rev){
+ if(RM){gD.innerHTML='';return}
+ gD.innerHTML=list.map((k,i)=>{
+  const r=rev&&rev.includes(k);
+  return `<circle r="7" fill="${r?'#5eead4':'#fff'}" filter="url(#glow)"><animateMotion dur="1.6s" repeatCount="indefinite" begin="${(i*0.15).toFixed(2)}s" ${r?'keyPoints="1;0" keyTimes="0;1" calcMode="linear"':''}><mpath href="#e_${k}"/></animateMotion></circle>`;
+ }).join('');
+}
+function setEdges(show,on){
+ for(const [k,[a,b]] of Object.entries(EN)){
+  const el=$('e_'+k);el.classList.remove('on','dim','hide');
+  if(!show.includes(a)||!show.includes(b))el.classList.add('hide');
+  else if(on.includes(k))el.classList.add('on');
+  else el.classList.add('dim');
+ }
+}
+function render(){
+ const s=S[cur];
+ clearTimeout(tTimer);
+ N.forEach(([id],i)=>{
+  const el=$('n_'+id);
+  el.classList.remove('hide','dim','focus');
+  el.style.transitionDelay=(s.build&&!lastBuilt)?(i*70)+'ms':'0ms';
+  if(!s.show.includes(id))el.classList.add('hide');
+  else if(!s.focus.includes(id))el.classList.add('dim');
+  else if(s.focus.length<N.length)el.classList.add('focus');
+ });
+ lastBuilt=!!s.build||cur>1;
+ gB.querySelectorAll('.badge').forEach(b=>b.classList.toggle('show',!!s.badges));
+ $('count').textContent=(cur+1)+' / '+S.length;
+ document.querySelectorAll('#dots button').forEach((b,i)=>b.classList.toggle('on',i===cur));
+ const chips=`<div class="chips">${s.c.map(c=>`<span>${c}</span>`).join('')}</div>`;
+ $('capL').innerHTML=`<div class="fade"><div class="k">Step ${cur+1} of ${S.length}</div><h2>${s.t}</h2><div class="ana"><small>In simple words</small>${s.a}</div>${chips}</div>`;
+ if(s.trace){
+  $('capR').innerHTML=`<ol class="trace fade" id="tl">${T.map(t=>`<li>${t[1]}</li>`).join('')}</ol>`;
+  tStep=0;runTrace();
+ }else{
+  $('capR').innerHTML=`<ol class="fade">${s.b.map(x=>`<li>${x}</li>`).join('')}</ol>`;
+  setEdges(s.show,s.flow);dots(s.flow);
+ }
+}
+function runTrace(){
+ const [eds,,rev]=T[tStep];
+ const nodesOn=new Set();eds.forEach(k=>EN[k].forEach(n=>nodesOn.add(n)));
+ N.forEach(([id])=>{const el=$('n_'+id);el.classList.toggle('dim',!nodesOn.has(id));el.classList.toggle('focus',nodesOn.has(id))});
+ setEdges(ALL,eds);dots(eds,rev?eds:null);
+ document.querySelectorAll('#tl li').forEach((li,i)=>li.classList.toggle('on',i===tStep));
+ tStep=(tStep+1)%T.length;
+ tTimer=setTimeout(runTrace,2600);
+}
+function go(i){cur=Math.max(0,Math.min(S.length-1,i));render();if(playing)schedule()}
+function schedule(){clearTimeout(timer);timer=setTimeout(()=>{if(cur<S.length-1)go(cur+1);else togglePlay(false)},S[cur].trace?T.length*2600+400:10000)}
+function togglePlay(v){playing=v===undefined?!playing:v;$('play').textContent=playing?'❚❚ Pause':'▶ Play';clearTimeout(timer);if(playing)schedule()}
+
+$('next').onclick=()=>go(cur+1);
+$('prev').onclick=()=>go(cur-1);
+$('play').onclick=()=>togglePlay();
+$('dots').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.i)};
+$('fs').onclick=()=>{try{const d=document.documentElement;(document.fullscreenElement?document.exitFullscreen():d.requestFullscreen()).catch(()=>{})}catch(e){}};
+addEventListener('keydown',e=>{
+ if(e.key==='ArrowRight'||e.key==='PageDown'){go(cur+1);e.preventDefault()}
+ else if(e.key==='ArrowLeft'||e.key==='PageUp'){go(cur-1);e.preventDefault()}
+ else if(e.key===' '&&e.target===document.body){togglePlay();e.preventDefault()}
+});
+render();
+}
+</script>
+</body>
+</html>
