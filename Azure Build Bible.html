@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Azure Build Bible</title>
+<meta name="claude:search" content="A 55-step animated build guide for implementing an insurance claims AI assistant on Azure using Python and simple Azure services: Blob Storage, Azure SQL, Document Intelligence, Azure OpenAI, Azure AI Search, Container Apps, Key Vault, MCP servers, LangGraph, LangSmith and GitHub Actions. Each step lights up the architecture diagram and shows why, portal or CLI steps, copyable code, expected output, a done check, common errors, the owning team and speaker notes. Works like an interactive runbook or project playbook.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a patient senior engineer's runbook: plain words, exact commands
+   IDEA: an architect's blueprint sheet that lights up the part being built at each step
+   PICTURE: one large Azure architecture drawing; the step's services glow and data flows along the wires
+   COLOUR and TYPE: deep sea ground, sky data, teal storage, pink AI, lilac knowledge; Hanken Grotesk + JetBrains Mono for code
+   LAYOUT: controls and phase tabs on top, the drawing full width, the step card under it, speaker notes last */
+:root{color-scheme:dark;--bg:#0a2540;--bg2:#0f2f52;--bg3:#082036;--ink:#f4f8fc;--mute:#a9bed3;--line:rgba(255,255,255,.16);--sky:#8fd3ff;--teal:#5eead4;--pink:#ff5c8a;--lil:#b9a6ff;--slate:#9fb3c8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:18px max(3vw,16px) 8px}
+.top h1{margin:0;font-weight:300;font-size:clamp(24px,3.2vw,40px);line-height:1.05;text-wrap:balance}
+.top h1 b{font-weight:700}
+.top p{margin:4px 0 0;color:var(--mute);font-size:14px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctl button,.ctl select{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg2)}
+.ctl select{max-width:min(420px,80vw)}
+.ctl .pri{background:var(--pink);border-color:var(--pink);color:#fff;font-weight:700}
+.phases{display:flex;gap:6px;overflow-x:auto;padding:4px max(3vw,16px) 10px;scrollbar-width:thin}
+.phases button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--mute);font-size:14px}
+.phases button.on{background:var(--sky);border-color:var(--sky);color:#0a2540;font-weight:700}
+.bar{height:4px;background:rgba(255,255,255,.08);margin:0 max(3vw,16px)}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--sky),var(--pink));width:0;transition:width .4s}
+</style>
+<header class="top">
+  <div>
+    <h1><b>Azure Build Bible</b> · Claims Copilot, step by step</h1>
+    <p>55 steps from an empty Azure account to a deployed, measured claims assistant. Python + simple Azure services: no Databricks, Fabric or Delta needed.</p>
+  </div>
+  <div class="ctl">
+    <button id="prev" aria-label="Previous step">◀</button>
+    <select id="pick" aria-label="Jump to step"></select>
+    <button id="next" class="pri" aria-label="Next step">Next ▶</button>
+  </div>
+</header>
+<nav class="phases" id="phases" aria-label="Phases"></nav>
+<div class="bar"><i id="prog"></i></div>
+
+<style>
+.stage{padding:12px max(2vw,10px) 0}
+.stage svg{display:block;width:100%;height:auto;background:radial-gradient(ellipse at 50% 30%,#123a63 0%,#0a2540 70%);border:1px solid var(--line);border-radius:16px}
+.nd{transition:opacity .45s}
+.nd.dim{opacity:.22}
+.nd.on rect.bx{stroke-width:3.5;filter:url(#glow)}
+.ed{fill:none;stroke:rgba(255,255,255,.18);stroke-width:2;transition:opacity .4s}
+.ed.on{stroke:#fff;stroke-width:3;stroke-dasharray:10 8;animation:flow .9s linear infinite}
+.ed.dim{opacity:.35}
+@keyframes flow{to{stroke-dashoffset:-18}}
+.frame{fill:none;stroke-dasharray:7 7}
+</style>
+<section class="stage">
+<svg id="svg" viewBox="0 0 1600 760" role="img" aria-label="Azure architecture; the services used in the current step are highlighted">
+  <defs>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="rgba(255,255,255,.65)"/></marker>
+  </defs>
+  <g id="frames"></g><g id="edges"></g><g id="nodes"></g><g id="dots"></g>
+</svg>
+</section>
+
+<style>
+.card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px 40px;padding:22px max(3vw,16px) 10px}
+@media(max-width:900px){.card{grid-template-columns:minmax(0,1fr)}}
+.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:var(--mute)}
+.pill{border:1px solid var(--line);border-radius:999px;padding:3px 12px;background:var(--bg2)}
+.pill.own{border-color:var(--pink);color:#fff}
+.card h2{margin:8px 0 12px;font-size:clamp(26px,2.8vw,36px);line-height:1.1;text-wrap:balance}
+.why{border-left:4px solid var(--pink);background:rgba(255,92,138,.09);padding:12px 16px;border-radius:0 12px 12px 0;font-size:17px;margin-bottom:16px}
+.card h3{margin:18px 0 6px;font-size:14px;letter-spacing:.02em;color:var(--sky);font-weight:700}
+.card ol,.card ul{margin:0;padding-left:22px}
+.card li{margin:0 0 6px}
+.ok{background:rgba(94,234,212,.08);border:1px solid rgba(94,234,212,.35);border-radius:12px;padding:10px 14px}
+.code{position:relative;background:var(--bg3);border:1px solid var(--line);border-radius:12px}
+.code pre{margin:0;padding:16px;overflow-x:auto;font:13.5px/1.55 "JetBrains Mono",ui-monospace,monospace;color:#dbe7f3;white-space:pre}
+.code button{position:absolute;top:8px;right:8px;min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg2);font-size:13px}
+.err li{color:#ffd0dc}
+.fade{animation:fin .45s ease}
+@keyframes fin{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+.notes{margin:10px max(3vw,16px) 48px;padding:20px clamp(16px,3vw,32px);border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.04)}
+.notes h3{margin:0 0 4px;font-size:18px;color:var(--sky)}
+.notes .hint{margin:0 0 10px;color:var(--mute);font-size:14px}
+.notes p{margin:0;font-size:17px;line-height:1.7;max-width:80ch}
+.sample{color:var(--mute);font-size:13px;padding:0 max(3vw,16px) 6px}
+</style>
+<section class="card" id="card" aria-live="polite"></section>
+<section class="notes"><h3>Speaker notes</h3><p class="hint">What to say on this step.</p><p id="notes"></p></section>
+<p class="sample">Names like rg-phm-g1, stphmg1 and kv-phm-g1 are examples; use your group number. Models and portal labels change over time: if a name differs, pick the current GA option in the Azure portal or the Foundry catalog.</p>
+
+<script>
+const PH=["0 · Orientation","1 · Azure setup","2 · Dev environment","3 · Structured data","4 · Knowledge layer","5 · Agent + MCP","6 · Evals + UI","7 · Deploy + operate"];
+const S=[
+// ---------------- PHASE 0
+{p:0,t:"What we are building",o:"All",f:["user","ui","agent","mcp","sql","srch"],e:["user_ui","agent_ui","mcp_agent","sql_mcp","srch_mcp"],
+why:"A claims assistant for adjusters. It answers questions like \"Is the flood loss on CLM-0006369 covered?\" using exact facts from a database and exact clauses from policy PDFs, with citations, and hands risky cases to a human.",
+do:["Read README.md in the POC zip","Open the three walkthroughs: Claims Copilot Blueprint, POC Dataset Walkthrough, Azure Data and Knowledge Layer","Write the one-line goal on your group page: \"Answer claim + policy questions with citations; escalate when rules say so\""],
+out:"Every student can explain the goal in one sentence.",chk:"Ask 3 random students to explain the goal. All three mention facts + clauses + citations + escalation.",
+err:["Starting with the agent before the data: the agent will hallucinate. Build bottom-up."],
+n:"Tonight we start the real build. This bible is our map: about fifty steps, from an empty Azure account to a deployed, measured claims assistant. Look at the diagram: the adjuster asks in a chat screen, the agent calls MCP tools, which read a SQL database for facts and a search index for policy language. Every box you see will light up when we reach the step that builds it. Nobody needs Databricks or Fabric. We use Python and a handful of Azure services."},
+{p:0,t:"The architecture in one picture",o:"All",f:["src","blob","py","sql","di","aoai","srch","mcp","agent","ui"],e:["src_blob","blob_py","py_sql","blob_di","di_aoai","aoai_srch","sql_mcp","srch_mcp","mcp_agent","agent_ui"],
+why:"Two lanes feed the agent. Structured lane: CSV → Blob bronze → Python cleaning → silver → gold → Azure SQL. Knowledge lane: PDFs → Blob → Document Intelligence → chunks → Azure OpenAI embeddings → Azure AI Search.",
+do:["Trace both lanes on the diagram with your finger","Note the only 6 core Azure services: Blob Storage, Azure SQL, Document Intelligence, Azure OpenAI, Azure AI Search, Container Apps (+ Key Vault)","Agree that Bronze/Silver/Gold are simply three folders in Blob Storage"],
+out:"A shared mental model of two lanes meeting at the agent.",chk:"Each group can redraw the diagram on a whiteboard from memory.",
+err:["Thinking Bronze/Silver/Gold needs a special tool. Here it is folders + Python."],
+n:"Two lanes. The top-left lane is structured data: CSV files land in Blob storage, Python cleans them through three folders called bronze, silver and gold, and the clean result goes into Azure SQL. The second lane is knowledge: PDFs go through Document Intelligence, get cut into chunks, turned into vectors by Azure OpenAI, and stored in Azure AI Search. Both lanes meet at the MCP servers, which the agent calls. That is the whole architecture."},
+{p:0,t:"Teams and ownership",o:"All",f:["src","blob","srch","mcp","agent","ui","gha"],e:[],
+why:"Six groups build in parallel. Clear ownership stops groups waiting for each other.",
+do:["G1 Data: steps 18–29 (structured lane)","G2 RAG: steps 30–39 (knowledge lane)","G3 Agents: steps 43–46","G4 MCP: steps 40–42","G5 Platform: steps 7–17 and 50–54","G6 Evals + UI: steps 47–49, and evals all along","Pick a group lead and a GitHub owner per group"],
+out:"A group-to-steps table pinned in the repo README.",chk:"Every step 1–55 has exactly one owning group.",
+err:["Two groups building the same thing. Use the table."],
+n:"Here is who owns what. G5 Platform opens the road: Azure account, resources, repo. Then G1 and G2 build the two data lanes in parallel. G4 wraps the data in MCP tools, G3 builds the agent on top, and G6 measures everything and builds the chat screen. One owner per step. If two groups touch the same thing, talk first."},
+{p:0,t:"Tour the structured source files",o:"G1 (all read)",f:["src"],e:[],
+why:"You cannot clean data you have not looked at. The POC zip has 15 tables in two versions: dirty (bronze) and clean (gold, for comparison).",
+do:["Open bronze/csv/claim.csv in Excel: look at claim_status, loss_date, peril_code","Open gold/csv/claim.csv: see what clean looks like","Open bronze/data_quality_answer_key.csv: every planted problem","Open bronze/cdc_day1_2026-07-01/claim_changes.csv: op = I (insert) or U (update), lsn = order","Open ERD.png: which table links to which"],
+code:"import pandas as pd\nraw = pd.read_csv('bronze/csv/claim.csv', dtype=str)\nprint(raw.shape)\nprint(raw['claim_status'].value_counts().head(10))   # see ' open', 'Closed'...\nkey = pd.read_csv('bronze/data_quality_answer_key.csv')\nprint(key.issue_type.value_counts())",
+out:"A list of problems you saw, by table.",chk:"G1 can name at least 6 issue types (duplicates, mixed dates, text amounts, orphans, invalid codes, SSNs in notes).",
+err:["Opening big CSVs and saving from Excel: Excel changes dates. Never save raw files from Excel."],
+n:"Open the CSV files. The bronze folder is the raw, messy version: you will see statuses like ' open' with a space, dates in three formats, amounts written as text with dollar signs. The gold folder is the answer: what clean looks like. And the answer key lists every single planted problem, so you can grade your own cleaning. One warning: never save raw files from Excel, it silently changes dates."},
+{p:0,t:"Tour the PDFs and the catalog",o:"G2 (all read)",f:["src"],e:[],
+why:"PDFs hold the contract language. doc_catalog.csv tells you what each file is, its sections, sample questions and how to chunk it.",
+do:["Open docs/doc_catalog.csv","Open one policy form (policy_forms/PHM-HO3_01_23.pdf): find SECTION 5 Exclusions","Open the 2019 edition and find the mold limit difference ($5,000 vs $10,000)","Open one denial letter and one scanned PDF (try to select text: you can't, it is an image)"],
+out:"Each student knows the 7 document types and what they answer.",chk:"G2 can answer: which document says flood is excluded, and which section?",
+err:["Treating declarations as knowledge: they hold PII and the same numbers are in the tables."],
+n:"Now the documents. Open the catalog first: one row per PDF, with a description, the section list and sample questions. Then open the 2023 homeowners form and find Section 5, the exclusions. Then open the 2019 form and compare the mold limit: five thousand versus ten thousand. That single difference is why our search must filter by edition. Finally try to select text in a scanned PDF: you can't. That's why we need OCR."},
+{p:0,t:"Define success before building",o:"G6 + all leads",f:["ls"],e:[],
+why:"\"Done\" must be measurable. We agree the numbers now so nobody argues later.",
+do:["Data gates: 0 FK violations, totals reconcile, 0 unmasked SSNs in silver/gold","Retrieval: recall@5 ≥ 90% on rag/retrieval_test_questions.csv","Answers: groundedness ≥ 95%, citation present ≥ 98%, escalation miss = 0","Latency: answer < 5 s","Write these in docs/success_criteria.md"],
+out:"success_criteria.md committed.",chk:"Every metric has an owner and a way to measure it.",
+err:["Vague goals like 'good answers'. Use numbers."],
+n:"Before we build, we decide how we'll know it works. Data: no broken links, money reconciles, no unmasked social security numbers. Retrieval: the right section appears in the top five results for at least nine out of ten test questions. Answers: grounded, cited, and never miss an escalation. These numbers become our release gates later."},
+// ---------------- PHASE 1
+{p:1,t:"Azure subscription and budget alerts",o:"G5",f:["cost","portal"],e:[],
+why:"Protect money first. A forgotten resource can burn credits overnight.",
+do:["Use the class subscription (or an Azure free account with credit)","Portal → Cost Management → Budgets → Create: monthly budget (e.g. $50 per group) with alerts at 50%, 80%, 100%","Add each group lead's email to the alert"],
+code:"az login\naz account show --output table\naz consumption budget list --output table",
+out:"A budget with three alert thresholds.",chk:"Budget visible in Cost Management; test email received when the alert is created.",
+err:["No budget: surprise bills. Do this before anything else."],
+n:"First rule of cloud projects: protect the money. Create a budget in Cost Management with alerts at fifty, eighty and one hundred percent. It takes two minutes and it saves your credits."},
+{p:1,t:"Resource group and naming convention",o:"G5",f:["portal"],e:[],
+why:"One resource group per group keeps resources tidy and lets you delete everything in one click at the end.",
+do:["Pick one region for everything (one where Azure OpenAI, Document Intelligence and AI Search are all available, e.g. East US 2 or Sweden Central)","Naming: rg-phm-g1, stphmg1 (storage, lowercase, no dashes), kv-phm-g1, sql-phm-g1, srch-phm-g1, oai-phm-g1, di-phm-g1","Add tags: project=phm, group=g1, owner=<email>"],
+code:"az group create --name rg-phm-g1 --location eastus2 \\\n  --tags project=phm group=g1",
+out:"rg-phm-<group> exists in your chosen region.",chk:"az group show -n rg-phm-g1 returns the group with tags.",
+err:["Resources in different regions: the search wizard needs AI services in the same region as AI Search."],
+n:"Create one resource group per student group, all in the same region. Region matters: AI Search's built-in document skills need the AI services in the same region. Use a simple naming pattern so anyone can recognise a resource from its name."},
+{p:1,t:"Storage account with bronze, silver, gold",o:"G5",f:["blob"],e:[],
+why:"Blob Storage is our lake. Three containers = three medallion layers. A fourth holds PDFs.",
+do:["Portal → Storage accounts → Create: Standard, LRS, enable hierarchical namespace (optional, gives folders)","Create containers: bronze, silver, gold, docs","Grant your user 'Storage Blob Data Contributor' on the account"],
+code:"az storage account create -n stphmg1 -g rg-phm-g1 -l eastus2 --sku Standard_LRS --hns true\nfor c in bronze silver gold docs; do\n  az storage container create --account-name stphmg1 -n $c --auth-mode login\ndone",
+out:"Four containers visible in Storage browser.",chk:"az storage container list --account-name stphmg1 --auth-mode login shows all four.",
+err:["AuthorizationPermissionMismatch: you forgot the 'Storage Blob Data Contributor' role."],
+n:"This storage account is our data lake. Bronze, silver and gold are just containers, like three folders. A fourth container, docs, holds the PDFs. Give yourself the Blob Data Contributor role or uploads will fail with a permission error."},
+{p:1,t:"Key Vault for secrets",o:"G5",f:["kv","mi"],e:[],
+why:"Keys never go in code or GitHub. Code reads them from Key Vault at run time.",
+do:["Create kv-phm-g1 with RBAC permission model","Give yourself 'Key Vault Secrets Officer'; give the app's managed identity 'Key Vault Secrets User' later","Store: sql-connection, search-key (if not using RBAC), openai-key (if not using RBAC)"],
+code:"az keyvault create -n kv-phm-g1 -g rg-phm-g1 -l eastus2 --enable-rbac-authorization true\naz keyvault secret set --vault-name kv-phm-g1 -n sql-connection --value \"<conn string>\"\n\n# python\nfrom azure.identity import DefaultAzureCredential\nfrom azure.keyvault.secrets import SecretClient\nkv = SecretClient('https://kv-phm-g1.vault.azure.net', DefaultAzureCredential())\nconn = kv.get_secret('sql-connection').value",
+out:"Secrets stored; code can read them.",chk:"The python snippet prints a value (do not print secrets in class, print len()).",
+err:["Forbidden: missing role on the vault.","Committing .env with keys to GitHub: rotate the key immediately."],
+n:"Key Vault holds every password and key. Code asks Key Vault at run time, using your Azure login on a laptop or a managed identity in the cloud. If a key ever lands in GitHub, rotate it the same day."},
+{p:1,t:"Azure OpenAI: embedding and chat deployments",o:"G5 → G2, G3",f:["aoai"],e:[],
+why:"Embeddings turn text into vectors for search; the chat model writes answers. Both come from one Azure OpenAI resource in Microsoft Foundry.",
+do:["Create an Azure OpenAI resource (or a Foundry resource) in your region","Deploy text-embedding-3-small (1,536 dimensions) with deployment name 'embed'","Deploy a current GA chat model (e.g. gpt-5-mini; check the Foundry catalog for the current GA mini model) with deployment name 'chat'","Give your user 'Cognitive Services OpenAI User'"],
+code:"from openai import AzureOpenAI\nfrom azure.identity import DefaultAzureCredential, get_bearer_token_provider\ntok = get_bearer_token_provider(DefaultAzureCredential(), 'https://cognitiveservices.azure.com/.default')\nclient = AzureOpenAI(azure_endpoint='https://oai-phm-g1.openai.azure.com/', azure_ad_token_provider=tok, api_version='2024-10-21')\nv = client.embeddings.create(model='embed', input='flood is excluded').data[0].embedding\nprint(len(v))   # 1536",
+out:"Two deployments: embed and chat.",chk:"The snippet prints 1536.",
+err:["DeploymentNotFound: use the deployment name, not the model name.","Quota errors: lower tokens-per-minute or pick another region."],
+n:"Azure OpenAI gives us two models. The embedding model turns any text into 1,536 numbers; similar meanings get similar numbers. The chat model writes the final answer. Models retire over time, so always pick the current generally available model in the Foundry catalog. Name the deployments 'embed' and 'chat' so everyone's code matches."},
+{p:1,t:"Document Intelligence, AI Search and Azure SQL",o:"G5",f:["di","srch","sql"],e:[],
+why:"The last three core services: read PDFs, search knowledge, store gold tables.",
+do:["Document Intelligence (Foundry Tools): create in the same region","Azure AI Search: Basic tier (semantic ranker available), same region; enable role-based access","Azure SQL Database: apply the free offer (serverless, 100,000 vCore-seconds/month, 32 GB); Entra admin = your user; allow Azure services + your IP"],
+code:"az search service create -n srch-phm-g1 -g rg-phm-g1 --sku basic -l eastus2\naz sql server create -n sql-phm-g1 -g rg-phm-g1 -l eastus2 --enable-ad-only-auth \\\n  --external-admin-principal-type User --external-admin-name <you@org> --external-admin-sid <objectId>\n# create the database in the portal with 'Apply free offer'",
+out:"All core services exist in one resource group.",chk:"Resource group lists: storage, key vault, openai, document intelligence, search, sql server + db.",
+err:["Search Free tier: no semantic ranker and tight limits; use Basic for the project.","SQL login failed: add your client IP to the firewall."],
+n:"Three more services. Document Intelligence reads PDFs, including scans. AI Search is our knowledge index; choose Basic so we get the semantic ranker. Azure SQL holds our gold tables; the free offer gives each subscription up to ten small serverless databases. Same region for everything."},
+{p:1,t:"Identity and access (RBAC)",o:"G5",f:["mi","kv","blob","srch","aoai","sql"],e:[],
+why:"Services should trust each other through identities, not passwords. Least privilege: each identity gets only the role it needs.",
+do:["Search service: turn on system-assigned managed identity","Give the search identity: Storage Blob Data Reader (storage), Cognitive Services OpenAI User (openai), Cognitive Services User (document intelligence)","Give students in the group: Contributor on their resource group only"],
+code:"SRCH=$(az search service show -n srch-phm-g1 -g rg-phm-g1 --query identity.principalId -o tsv)\naz role assignment create --assignee $SRCH --role \"Storage Blob Data Reader\" \\\n  --scope $(az storage account show -n stphmg1 -g rg-phm-g1 --query id -o tsv)",
+out:"Role assignments listed under each resource → Access control (IAM).",chk:"The search wizard (step 32) can read Blob without a connection key.",
+err:["Role changes take up to 10 minutes to apply: wait before re-testing."],
+n:"Instead of copying keys around, each service gets an identity and a specific role. The search service only needs to read blobs and call the AI models, so that's all we give it. Roles can take a few minutes to apply, so don't panic if the first test fails."},
+// ---------------- PHASE 2
+{p:2,t:"Developer laptop setup",o:"All (G5 helps)",f:["dev"],e:[],
+why:"Everyone needs the same tools so code runs the same everywhere.",
+do:["Install Python 3.11+, VS Code (Python + Jupyter extensions), Git, Azure CLI","az login","Create a virtual environment and install requirements"],
+code:"python -m venv .venv && source .venv/bin/activate   # Windows: .venv\\Scripts\\activate\npip install pandas pyarrow azure-identity azure-storage-blob azure-keyvault-secrets \\\n  azure-ai-documentintelligence azure-search-documents openai sqlalchemy pyodbc \\\n  langgraph langchain-openai mcp streamlit langsmith python-dotenv\naz login",
+out:"python -c \"import pandas, openai, langgraph\" runs without errors.",chk:"Every student runs the step 11 embedding snippet successfully.",
+err:["pyodbc needs the Microsoft ODBC Driver 18 for SQL Server installed."],
+n:"Same tools for everyone: Python, VS Code, Git and the Azure CLI. One pip install line gives you every library we use in this project. Install the ODBC driver too, or SQL connections will fail later."},
+{p:2,t:"GitHub repository structure",o:"G5",f:["gh"],e:[],
+why:"One repo, one folder per area, so groups work in parallel without conflicts.",
+do:["Create repo phm-claims-copilot","Create folders and a README with the ownership table","Protect main: pull requests + 1 review required"],
+code:"phm-claims-copilot/\n├─ data_pipeline/   # G1: bronze.py silver.py gold.py dq.py cdc.py\n├─ knowledge/       # G2: parse.py chunk.py embed.py index.py retrieval_test.py\n├─ mcp_servers/     # G4: claims_db.py policy_search.py escalation.py\n├─ agent/           # G3: graph.py prompts/\n├─ evals/           # G6: dataset.py grader.py\n├─ ui/              # G6: app.py\n├─ infra/           # G5: main.tf (optional) scripts/\n├─ .github/workflows/\n├─ requirements.txt  .env.example  README.md",
+out:"Repo with folders, README, branch protection.",chk:"A test PR from each group merges after review.",
+err:["Everyone pushing to main. Turn on branch protection."],
+n:"One repository with a folder per group. Turn on branch protection so every change comes through a pull request with one review. This is exactly how real teams work, and it's a great interview story."},
+{p:2,t:"Configuration and secrets in code",o:"G5",f:["dev","kv"],e:[],
+why:"Endpoints change per group; secrets must never be committed.",
+do:["Create .env.example with endpoint names only (no secrets)","Add .env to .gitignore","Create config.py that reads endpoints from env and secrets from Key Vault"],
+code:"# .env.example\nSTORAGE_ACCOUNT=stphmg1\nKEY_VAULT=kv-phm-g1\nOPENAI_ENDPOINT=https://oai-phm-g1.openai.azure.com/\nSEARCH_ENDPOINT=https://srch-phm-g1.search.windows.net\nSEARCH_INDEX=phm-policy-chunks\nDI_ENDPOINT=https://di-phm-g1.cognitiveservices.azure.com/\n\n# config.py\nimport os; from dotenv import load_dotenv; load_dotenv()\nCFG = {k: os.environ[k] for k in ['STORAGE_ACCOUNT','KEY_VAULT','OPENAI_ENDPOINT','SEARCH_ENDPOINT','SEARCH_INDEX','DI_ENDPOINT']}",
+out:"config.py imported by every script.",chk:"git grep -i \"key=\" finds no secrets.",
+err:["Hard-coded endpoints in ten files. Import config.py instead."],
+n:"Endpoints go in a .env file that never gets committed; we commit an example file instead. Secrets come from Key Vault. Every script imports one config file, so moving to another group's resources is a one-line change."},
+{p:2,t:"Team workflow and contracts",o:"All leads",f:["gh"],e:[],
+why:"Groups depend on each other. Contracts (agreed names and shapes) let them build in parallel.",
+do:["Contract 1 (G1→G4): gold table and view names: v_claim_summary, v_policy_coverage","Contract 2 (G2→G4): index name phm-policy-chunks and its fields (step 35)","Contract 3 (G4→G3): MCP tool names, inputs, outputs (step 40)","Contract 4 (G6→all): eval dataset format (golden set CSV columns)","Commit them in docs/contracts.md"],
+out:"docs/contracts.md approved by all leads.",chk:"Any change to a contract needs a PR approved by both groups.",
+err:["Renaming a column without telling the consumer group."],
+n:"Contracts are promises between groups: the names of tables, index fields and tools. Write them down on day one. If G1 renames a column without telling G4, the agent breaks. So any contract change needs approval from both sides."},
+// ---------------- PHASE 3
+{p:3,t:"Land raw files in Bronze",o:"G1",f:["src","blob"],e:["src_blob"],
+why:"Bronze is an untouched copy of the source. If anything goes wrong later, we can always replay from here.",
+do:["Upload bronze/csv/*.csv to container bronze/claims/2026-06-30/","Upload the CDC file to bronze/cdc/2026-07-01/","Never edit files in bronze"],
+code:"az storage blob upload-batch --account-name stphmg1 --auth-mode login \\\n  -d bronze --destination-path claims/2026-06-30 -s ./poc_dataset/bronze/csv\naz storage blob upload-batch --account-name stphmg1 --auth-mode login \\\n  -d bronze --destination-path cdc/2026-07-01 -s ./poc_dataset/bronze/cdc_day1_2026-07-01",
+out:"15 CSVs + 1 CDC file in bronze, organised by load date.",chk:"Blob count = 16; file sizes match local files.",
+err:["Uploading to the root of the container: always use a dated folder."],
+n:"Step one of the data lane: copy the raw files into the bronze container, in a folder named with the load date. We never edit bronze. It's our safety net: if silver has a bug, we fix the code and rebuild from bronze."},
+{p:3,t:"Read Bronze with Python (all text)",o:"G1",f:["blob","py"],e:["blob_py"],
+why:"Read everything as text first. Converting too early hides problems (pandas silently turns bad dates into NaN).",
+do:["Write data_pipeline/io.py with read_csv_from_blob and write_parquet_to_blob","Read every table with dtype=str","Add audit columns _source_file and _ingest_ts"],
+code:"import io, pandas as pd\nfrom azure.storage.blob import BlobServiceClient\nfrom azure.identity import DefaultAzureCredential\nsvc = BlobServiceClient(f'https://{ACC}.blob.core.windows.net', DefaultAzureCredential())\ndef read_csv(container, path):\n    b = svc.get_blob_client(container, path).download_blob().readall()\n    df = pd.read_csv(io.BytesIO(b), dtype=str, keep_default_na=False)\n    df['_source_file'] = path; df['_ingest_ts'] = pd.Timestamp.utcnow()\n    return df\ndef write_parquet(df, container, path):\n    buf = io.BytesIO(); df.to_parquet(buf, index=False)\n    svc.get_blob_client(container, path).upload_blob(buf.getvalue(), overwrite=True)",
+out:"Functions that read any bronze table into a DataFrame.",chk:"read_csv('bronze','claims/2026-06-30/claim.csv').shape shows about 15,075 rows (15,000 claims + planted duplicates).",
+err:["Forgetting dtype=str: ' open' and dates get mangled."],
+n:"We read everything as plain text first. If we let pandas guess types, it quietly turns bad dates into blanks and we never find out. We also add two audit columns: which file a row came from and when we loaded it."},
+{p:3,t:"Silver 1: remove duplicates",o:"G1",f:["py","blob"],e:["blob_py"],
+why:"Duplicates double-count money and claims.",
+do:["Drop exact duplicate rows","Then keep one row per primary key (claim_id, payment_id...)","Log how many rows were dropped per table"],
+code:"def dedupe(df, pk):\n    before = len(df)\n    df = df.drop_duplicates(subset=[c for c in df.columns if not c.startswith('_')])\n    df = df.drop_duplicates(subset=[pk], keep='first')\n    print(f'{pk}: dropped {before-len(df)}')\n    return df\nclaim = dedupe(read_csv('bronze','claims/2026-06-30/claim.csv'), 'claim_id')",
+out:"One row per primary key in every table.",chk:"claim.claim_id.is_unique is True; drops match DUPLICATE_ROW counts in the answer key.",
+err:["Dropping on all columns including _ingest_ts: nothing is dropped. Exclude audit columns."],
+n:"First cleaning rule: one row per key. Duplicates double-count money. Compare the number you dropped with the answer key's duplicate count; they should match."},
+{p:3,t:"Silver 2: fix types, dates, money, text",o:"G1",f:["py"],e:["blob_py"],
+why:"The same value arrives in different shapes: ' open' vs OPEN, 03/15/2023 vs 2023-03-15, \"$1,234.56\" vs 1234.56.",
+do:["Trim + upper-case codes and statuses","Parse dates in ISO, MM/DD/YYYY and ISO-with-time","Turn money text into numbers","Cast ids to integers"],
+code:"def clean_status(s): return s.str.strip().str.upper()\ndef parse_date(s):\n    s = s.str.replace('T00:00:00','',regex=False).str.strip()\n    a = pd.to_datetime(s, format='%Y-%m-%d', errors='coerce')\n    b = pd.to_datetime(s, format='%m/%d/%Y', errors='coerce')\n    return a.fillna(b).dt.date\ndef money(s): return pd.to_numeric(s.str.replace(r'[$,]','',regex=True), errors='coerce')\nclaim['claim_status'] = clean_status(claim['claim_status'])\nclaim['loss_date'] = parse_date(claim['loss_date'])\npay['amount'] = money(pay['amount'])",
+out:"Typed silver DataFrames.",chk:"No NaN dates where bronze had a value; amounts all numeric.",
+err:["Using dayfirst=True: 03/04 becomes April 3. Our files are month-first."],
+n:"The same fact arrives in different shapes. A status with a leading space, dates in three formats, money as text with a dollar sign. We standardise all of them. Careful with dates: our files are month-first, so don't let pandas guess."},
+{p:3,t:"Silver 3: validate and quarantine",o:"G1",f:["py","blob"],e:["blob_py"],
+why:"Bad rows must not reach gold, but we never silently delete them: we quarantine them with a reason.",
+do:["Orphans: claim.policy_id not in policy","Invalid codes: peril_code not in peril","Negative gross_loss_estimate","Write bad rows to silver/quarantine/<table>.parquet with a _dq_issue column"],
+code:"issues = []\nbad = ~claim.policy_id.isin(policy.policy_id); issues.append(('ORPHAN_FOREIGN_KEY', bad))\nbad2 = ~claim.peril_code.isin(peril.peril_code); issues.append(('INVALID_CODE', bad2))\nbad3 = pd.to_numeric(claim.gross_loss_estimate) < 0; issues.append(('NEGATIVE_AMOUNT', bad3))\nq = pd.concat([claim[m].assign(_dq_issue=n) for n, m in issues])\nok = claim[~(bad | bad2 | bad3)]\nwrite_parquet(q, 'silver', 'quarantine/claim.parquet')",
+out:"silver/claim.parquet (good rows) + silver/quarantine/claim.parquet (bad rows with reasons).",chk:"Quarantine counts ≈ answer key counts for ORPHAN_FOREIGN_KEY, INVALID_CODE, NEGATIVE_AMOUNT.",
+err:["Deleting bad rows: you lose evidence and can't report data quality."],
+n:"Some rows are wrong in ways we can't fix: a claim pointing to a policy that doesn't exist, an unknown peril code, a negative loss. We don't delete them; we move them to a quarantine folder with the reason. That gives the business a data-quality report and keeps gold trustworthy."},
+{p:3,t:"Silver 4: mask PII",o:"G1",f:["py"],e:["blob_py"],
+why:"Social Security numbers and dates of birth must never reach the agent, the index or the logs.",
+do:["insured.ssn → keep last 4 only (***-**-1234)","Regex-mask SSNs inside claim_note.note_text","Move full DOB to a restricted table or drop it","Optional: Azure AI Language PII detection for names inside text"],
+code:"import re\nSSN = re.compile(r'\\b\\d{3}-\\d{2}-(\\d{4})\\b')\ndef mask(t): return SSN.sub(r'***-**-\\1', t) if isinstance(t, str) else t\nnote['note_text'] = note['note_text'].map(mask)\ninsured['ssn'] = insured['ssn'].map(mask)\nassert not note.note_text.str.contains(r'\\b\\d{3}-\\d{2}-\\d{4}\\b').any()",
+out:"Silver with zero unmasked SSNs.",chk:"The assert passes; PII_IN_FREE_TEXT rows in the answer key are all masked.",
+err:["Masking only the ssn column and forgetting free-text notes."],
+n:"Privacy step. Social security numbers hide in two places: the ssn column and inside adjusters' free-text notes. We mask both, keeping only the last four digits. The assert at the end is our guarantee: if a full SSN survives, the pipeline stops."},
+{p:3,t:"Score your cleaning with the answer key",o:"G1 + G6",f:["py","ls"],e:[],
+why:"Turn \"I think it's clean\" into a number.",
+do:["Build a log of every fix/quarantine: table, key, column, issue","Join it to bronze/data_quality_answer_key.csv","Report recall (found / planted) per issue type"],
+code:"key = pd.read_csv('data_quality_answer_key.csv')\nfound = pd.DataFrame(my_log, columns=['table_name','record_key','column_name','issue_type'])\nm = key.merge(found, on=['table_name','record_key','issue_type'], how='left', indicator=True)\nprint(m.groupby('issue_type')._merge.apply(lambda s: (s=='both').mean()).round(3))",
+out:"A recall table per issue type.",chk:"Recall ≥ 95% for every issue type.",
+err:["Comparing record_key as int vs string: cast both to str."],
+n:"Now we grade ourselves. Every fix your pipeline makes gets logged. We join that log to the answer key and calculate, for each type of problem, what percentage we caught. Target: ninety-five percent or more for every type."},
+{p:3,t:"Apply CDC (inserts and updates)",o:"G1",f:["py","blob"],e:["blob_py"],
+why:"Sources send daily changes, not full reloads. We apply them in lsn order.",
+do:["Read claim_changes.csv, sort by lsn","op = I → append; op = U → replace the row with the same claim_id; op = D → delete","Write the new silver/claim.parquet"],
+code:"chg = read_csv('bronze','cdc/2026-07-01/claim_changes.csv').sort_values('lsn', key=lambda s: s.astype(int))\nbase = claim.set_index('claim_id')\nfor _, r in chg.iterrows():\n    row = r.drop(['op','lsn','change_ts'])\n    if r.op in ('I','U'): base.loc[r.claim_id] = row.drop('claim_id')\n    elif r.op == 'D': base = base.drop(r.claim_id, errors='ignore')\nclaim = base.reset_index()",
+out:"Silver claim with 50 more claims and 60 updated to CLOSED.",chk:"Row count = previous + 50; the 60 updated claims show CLOSED.",
+err:["Applying out of order: an older update overwrites a newer one. Always sort by lsn."],
+n:"Real systems send changes every day: new claims, updated claims, sometimes deletes. The order matters, so we sort by lsn, the log sequence number, and apply each change: insert, update or delete. After this, 50 new claims appear and 60 open claims become closed."},
+{p:3,t:"Build Gold tables",o:"G1",f:["py","blob"],e:["blob_py"],
+why:"Gold is the trusted, final shape: the 15 tables with correct types and keys, identical in structure to gold/parquet in the zip.",
+do:["Select the final columns per table (match DATA_DICTIONARY / gold/csv headers)","Write gold/<table>.parquet","Compare row counts and a sample of values with the reference gold"],
+code:"ref = pd.read_parquet('poc_dataset/gold/parquet/claim.parquet')\nmine = claim[ref.columns]\nprint(len(mine), len(ref))\nprint((mine.set_index('claim_id').total_incurred - ref.set_index('claim_id').total_incurred).abs().max())\nwrite_parquet(mine, 'gold', 'claim.parquet')",
+out:"15 gold parquet files.",chk:"Same columns as the reference; totals differ only for CDC-changed claims.",
+err:["Extra audit columns leaking into gold: drop _source_file, _ingest_ts."],
+n:"Gold is the final, trusted shape. Our reference gold is in the zip, so you can check yourself: same columns, same counts, same totals, except the claims that the CDC file changed."},
+{p:3,t:"Load Gold into Azure SQL",o:"G1 → G4",f:["py","sql"],e:["py_sql"],
+why:"The agent needs fast, exact lookups. Azure SQL serves gold to the MCP claims tool.",
+do:["Run sql/schema_postgres.sql adapted for SQL Server (change TEXT→NVARCHAR(MAX), TIMESTAMP→DATETIME2) or let pandas create tables","Load tables parent-first (product … claim_note)","Add primary keys and foreign keys"],
+code:"import sqlalchemy as sa, urllib\nodbc = urllib.parse.quote_plus('Driver={ODBC Driver 18 for SQL Server};Server=tcp:sql-phm-g1.database.windows.net,1433;Database=phm;Authentication=ActiveDirectoryDefault;Encrypt=yes')\neng = sa.create_engine(f'mssql+pyodbc:///?odbc_connect={odbc}', fast_executemany=True)\nfor t in ORDER:\n    pd.read_parquet(f'gold/{t}.parquet').to_sql(t, eng, schema='dbo', if_exists='append', index=False, chunksize=5000)",
+out:"15 tables in Azure SQL with data.",chk:"SELECT COUNT(*) FROM claim = silver count; FK constraints created without errors.",
+err:["Login failed: add your IP in SQL server Networking.","Slow loads: set fast_executemany=True."],
+n:"Gold goes into Azure SQL so the agent can look up any claim in milliseconds. Load parents first, then children, so foreign keys don't fail. fast_executemany makes it about ten times faster."},
+{p:3,t:"Agent-friendly SQL views",o:"G1 + G4",f:["sql","mcp"],e:["sql_mcp"],
+why:"The agent should not write joins. Views give it one row with everything it needs.",
+do:["Create v_claim_summary: claim + policy + insured name + adjuster + first coverage decision + totals","Create v_policy_coverage: policy + coverage limits/deductibles + endorsement codes","Grant SELECT on views only to the MCP identity"],
+code:"CREATE VIEW v_claim_summary AS\nSELECT c.claim_number, c.claim_status, c.loss_date, c.report_date, c.peril_code,\n       p.policy_number, p.product_code, f.form_number, a.first_name+' '+a.last_name AS adjuster,\n       a.authority_limit, c.attorney_rep_flag, c.litigation_flag, c.fraud_score,\n       cc.coverage_decision, cc.form_reference, cc.deductible_applied, cc.payable_amount,\n       c.total_paid_indemnity, c.outstanding_reserve, c.total_incurred\nFROM claim c JOIN policy p ON p.policy_id=c.policy_id\nJOIN policy_form f ON f.form_id=p.form_id JOIN adjuster a ON a.adjuster_id=c.assigned_adjuster_id\nCROSS APPLY (SELECT TOP 1 * FROM claim_coverage x WHERE x.claim_id=c.claim_id ORDER BY claim_coverage_id) cc;",
+out:"Two views returning one row per claim / per policy coverage.",chk:"SELECT * FROM v_claim_summary WHERE claim_number='CLM-0006369' shows FLOOD, EXCLUDED, Section 5.3(a).",
+err:["Exposing SSN columns in views. Views contain no PII."],
+n:"Views are the agent's menu. Instead of asking a language model to write joins, we give it one row per claim with everything it needs: status, policy, form edition, decision, section and money. Notice form_number: the agent uses it to filter the search index to the right edition."},
+{p:3,t:"Data quality gates",o:"G1 + G6",f:["sql","py","ls"],e:[],
+why:"Gates stop bad data reaching the agent. If a gate fails, the load fails.",
+do:["Row counts vs silver","Primary keys unique","No orphan foreign keys","total_incurred = paid indemnity + paid expense + outstanding","Zero unmasked SSNs"],
+code:"checks = {\n 'pk_unique': \"SELECT COUNT(*) - COUNT(DISTINCT claim_id) FROM claim\",\n 'orphans':   \"SELECT COUNT(*) FROM claim c LEFT JOIN policy p ON p.policy_id=c.policy_id WHERE p.policy_id IS NULL\",\n 'reconcile': \"SELECT COUNT(*) FROM claim WHERE ABS(total_incurred-(total_paid_indemnity+total_paid_expense+outstanding_reserve))>0.02\",\n 'ssn':       \"SELECT COUNT(*) FROM claim_note WHERE note_text LIKE '%[0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9][0-9][0-9]%'\"}\nwith eng.connect() as c:\n    for k, q in checks.items():\n        n = c.execute(sa.text(q)).scalar(); assert n == 0, f'{k} failed: {n}'",
+out:"dq.py that exits non-zero on any failure.",chk:"All checks print 0; the CI job fails if one is broken on purpose.",
+err:["Running gates after the agent already uses the data. Gates run before publishing."],
+n:"Quality gates are automatic checks that run before we publish gold. Unique keys, no orphans, money reconciles, no social security numbers. If any check fails, the job fails and the old data stays. Later, GitHub Actions runs this every day."},
+// ---------------- PHASE 4
+{p:4,t:"Land PDFs in Blob",o:"G2",f:["src","blob"],e:["src_blob"],
+why:"The search indexer and our Python parser both read PDFs from Blob.",
+do:["Upload docs/policy_forms, endorsements, sops, cat_bulletins, claim_letters, scanned to container docs","Do NOT upload declarations to the knowledge container (PII; use SQL instead)","Upload doc_catalog.csv too"],
+code:"for f in policy_forms endorsements sops cat_bulletins claim_letters scanned; do\n  az storage blob upload-batch --account-name stphmg1 --auth-mode login -d docs --destination-path $f -s ./poc_dataset/docs/$f\ndone",
+out:"82 PDFs in the docs container (132 minus 50 declarations).",chk:"Blob count per folder matches doc_catalog.csv.",
+err:["Uploading declarations into the index: PII leaks into answers."],
+n:"Now the knowledge lane. Upload the PDFs to the docs container, folder by folder. We leave the 50 declarations out on purpose: they contain personal information, and the same numbers already live in SQL."},
+{p:4,t:"Two ways to build the index",o:"G2",f:["blob","srch","di","aoai"],e:["blob_srch","blob_di","di_aoai","aoai_srch"],
+why:"Wizard way = no code, fast demo, but fixed chunking. Python way = section-based chunks with edition metadata and exact citations. We do both: wizard first, Python for the final.",
+do:["Wizard: Azure AI Search → Import data (new) → RAG → Blob → vectorize with embed deployment","Python: Document Intelligence layout → split by section → embed → push to our own index","Compare answer quality on the retrieval test"],
+out:"A decision recorded in docs/contracts.md: final index = Python index phm-policy-chunks.",chk:"Both indexes exist; retrieval test run on both.",
+err:["Expecting the wizard to keep section numbers: its built-in chunking splits by size (about 2,000 characters with 500 overlap)."],
+n:"There are two ways to build the knowledge index. The portal wizard needs no code: it reads the PDFs, chunks them, embeds them and builds an index in minutes. But its chunking cuts by size, not by section. The Python way cuts at each policy section and stores the edition, which gives exact citations. We'll do the wizard first for a quick win, then the Python way for the real system."},
+{p:4,t:"Wizard way: Import data (new)",o:"G2",f:["blob","srch","aoai"],e:["blob_srch","aoai_srch"],
+why:"A working RAG index in 15 minutes, no code. Great for the first demo.",
+do:["AI Search → Overview → Import data (new) → choose Azure Blob Storage → RAG","Data source: container docs, managed identity authentication","Vectorize text: Azure OpenAI, deployment embed (text-embedding-3-small)","Optional: enhanced extraction with Document Intelligence (same region)","Enable semantic ranker; name the index phm-wizard; Create","Test in Search explorer: 'Is flood covered under HO-3?'"],
+out:"Index phm-wizard with chunks and vectors.",chk:"Search explorer returns a chunk containing 'storm surge' for the flood question.",
+err:["Wizard can't see OpenAI deployment: missing 'Cognitive Services OpenAI User' role on the search identity (step 13).","Document Layout option missing: AI services must be in the same region as Search."],
+n:"Let's get a quick win. In the AI Search portal, choose Import data, pick Blob storage and RAG, point it at the docs container and choose our embedding deployment. In about fifteen minutes you have a working vector index. Try the flood question in Search explorer and you'll see the storm surge clause come back."},
+{p:4,t:"Python way 1: read PDFs with Document Intelligence",o:"G2",f:["blob","di"],e:["blob_di"],
+why:"The layout model returns text with headings and tables, in Markdown. Headings let us split by section. Scanned PDFs get OCR automatically.",
+do:["Call prebuilt-layout with output format markdown for every PDF","Save the markdown to silver/docs/<doc_id>.md","Check the 5 scanned files produced real text"],
+code:"from azure.ai.documentintelligence import DocumentIntelligenceClient\nfrom azure.ai.documentintelligence.models import AnalyzeDocumentRequest, DocumentContentFormat\ndi = DocumentIntelligenceClient(DI_ENDPOINT, DefaultAzureCredential())\ndef to_markdown(blob_url):\n    poller = di.begin_analyze_document('prebuilt-layout', AnalyzeDocumentRequest(url_source=blob_url),\n                                       output_content_format=DocumentContentFormat.MARKDOWN)\n    return poller.result().content",
+out:"82 markdown files in silver/docs/.",chk:"Scanned files' markdown contains the policy number text.",
+err:["url_source can't read private blobs: download the bytes and send bytes_source instead, or use a SAS URL."],
+n:"The Python way starts with Document Intelligence's layout model. It reads each PDF, including scanned images, and returns Markdown with the headings marked. Those headings are what we cut on in the next step."},
+{p:4,t:"Python way 2: split into sections (chunking)",o:"G2",f:["py"],e:[],
+why:"One numbered section = one chunk, so every answer can cite the exact section. Long sections split at sub-clauses.",
+do:["Split markdown on headings (SECTION n, PART X, numbered SOP headings)","If a section > ~350 words, split at sub-clauses 5.1, 5.2 … and repeat the section title","Prefix each chunk: [Document title] [Section title]","Attach metadata from doc_catalog.csv: doc_id, doc_type, form_number, product_code, edition_date"],
+code:"import re\ndef chunk(md, meta):\n    parts = re.split(r'\\n(?=#+\\s|SECTION \\d+|PART [A-Z])', md)\n    out = []\n    for p in parts:\n        title = p.strip().splitlines()[0].lstrip('# ').strip()\n        units = [p] if len(p.split()) <= 350 else re.split(r'\\n(?=\\d+\\.\\d+ )', p)\n        for u in units:\n            out.append({**meta, 'section_title': title,\n                        'content': f\"[{meta['title']}] [{title}]\\n{u.strip()}\"})\n    return out",
+out:"A list of chunks with metadata (≈200 for our PDFs).",chk:"Compare with rag/chunks.jsonl: similar count, same section boundaries.",
+err:["Fixed 500-character chunks: section 5.3 gets cut in half and citations break."],
+n:"Here's the chunking rule we use: one numbered section is one chunk. If a section is long, we split at its sub-clauses and repeat the section title so every piece knows where it belongs. We add metadata from the catalog, especially form number and edition. Our reference output, chunks.jsonl in the zip, has about two hundred chunks. Compare yours against it."},
+{p:4,t:"Index design (fields and settings)",o:"G2 → G4",f:["srch"],e:[],
+why:"The index schema is a contract: G4's policy-search tool depends on these exact field names.",
+do:["Fields: chunk_id (key), content (searchable), content_vector (1536, HNSW), doc_id, doc_type, form_number, product_code, edition_date, section_title, claim_number (filterable)","Semantic configuration: title = section_title, content = content","Create the index from Python"],
+code:"from azure.search.documents.indexes import SearchIndexClient\nfrom azure.search.documents.indexes.models import *\nfields = [SimpleField(name='chunk_id', type='Edm.String', key=True),\n  SearchableField(name='content', type='Edm.String'),\n  SearchField(name='content_vector', type=SearchFieldDataType.Collection(SearchFieldDataType.Single),\n              searchable=True, vector_search_dimensions=1536, vector_search_profile_name='hnsw'),\n  *[SimpleField(name=n, type='Edm.String', filterable=True) for n in\n    ['doc_id','doc_type','form_number','product_code','edition_date','claim_number']],\n  SearchableField(name='section_title', type='Edm.String')]\nvs = VectorSearch(algorithms=[HnswAlgorithmConfiguration(name='alg')], profiles=[VectorSearchProfile(name='hnsw', algorithm_configuration_name='alg')])\nsem = SemanticSearch(configurations=[SemanticConfiguration(name='sem', prioritized_fields=SemanticPrioritizedFields(\n      title_field=SemanticField(field_name='section_title'), content_fields=[SemanticField(field_name='content')]))])\nSearchIndexClient(SEARCH_ENDPOINT, DefaultAzureCredential()).create_or_update_index(\n  SearchIndex(name='phm-policy-chunks', fields=fields, vector_search=vs, semantic_search=sem))",
+out:"Empty index phm-policy-chunks with the agreed fields.",chk:"Portal → Indexes → phm-policy-chunks shows the fields and the semantic config.",
+err:["Forgetting filterable=True on form_number: edition filtering won't work."],
+n:"The index design is a contract with G4. Key fields: the chunk text, its vector, and metadata we can filter on, most importantly form_number. We also set up a semantic configuration that tells the ranker which field is the title and which is the content."},
+{p:4,t:"Python way 3: embed and upload",o:"G2",f:["aoai","srch","py"],e:["aoai_srch"],
+why:"Each chunk becomes a vector; then we upload chunks + vectors + metadata to the index.",
+do:["Embed in batches of 16–64 chunks","Upload with merge_or_upload so re-runs update instead of duplicating","Keep chunk_id stable (doc_id::number) so updates replace old chunks"],
+code:"from azure.search.documents import SearchClient\nsc = SearchClient(SEARCH_ENDPOINT, 'phm-policy-chunks', DefaultAzureCredential())\nfor i in range(0, len(chunks), 32):\n    batch = chunks[i:i+32]\n    vecs = client.embeddings.create(model='embed', input=[c['content'] for c in batch]).data\n    for c, v in zip(batch, vecs): c['content_vector'] = v.embedding\n    sc.merge_or_upload_documents(batch)\nprint(sc.get_document_count())",
+out:"Index filled with ≈200 chunks.",chk:"get_document_count() equals your chunk count.",
+err:["chunk_id with characters like '::' is fine, but '/' or spaces may fail as keys; use letters, digits, - _ = only, e.g. replace '::' with '__'."],
+n:"Now we embed each chunk and upload it. Batches keep it fast and cheap. We use merge-or-upload with stable chunk IDs, so when a PDF changes we simply re-run and the chunks are replaced, not duplicated."},
+{p:4,t:"Query: filter + hybrid + semantic ranker",o:"G2",f:["srch","aoai"],e:["aoai_srch"],
+why:"Best retrieval combines keyword search, vector search and the semantic ranker, filtered to the claim's policy edition.",
+do:["Filter: form_number eq '<form of the claim's policy>' or doc_type in SOP/CAT_BULLETIN","Hybrid: search_text + vector query together","query_type semantic with configuration 'sem'","Return top 5 with section_title"],
+code:"from azure.search.documents.models import VectorizedQuery\ndef search_policy(q, form_number, k=5):\n    v = client.embeddings.create(model='embed', input=q).data[0].embedding\n    res = sc.search(search_text=q,\n        vector_queries=[VectorizedQuery(vector=v, k_nearest_neighbors=50, fields='content_vector')],\n        filter=f\"form_number eq '{form_number}' or doc_type eq 'SOP'\",\n        query_type='semantic', semantic_configuration_name='sem', top=k,\n        select=['chunk_id','doc_id','section_title','content'])\n    return [dict(r) for r in res]\nsearch_policy('Is flood covered?', 'PHM-HO3 (01 23)')[0]['section_title']",
+out:"search_policy() returning ranked chunks with sections.",chk:"Flood question → SECTION 5 - EXCLUSIONS chunk mentioning 5.3 in the top result.",
+err:["No semantic ranker on the Free tier: use Basic or remove query_type."],
+n:"This is the heart of retrieval. We filter to the right edition, run keyword and vector search together, and let the semantic ranker re-order the results. For the flood question, the top result should be the Section 5 exclusions chunk."},
+{p:4,t:"Measure retrieval: recall@5",o:"G2 + G6",f:["srch","ls"],e:[],
+why:"Before any agent, prove the right section is found.",
+do:["For each row in rag/retrieval_test_questions.csv run search_policy with the right form","Hit = expected source_doc_id appears in the top 5","Report recall@5 overall and per doc_type; inspect misses"],
+code:"tq = pd.read_csv('rag/retrieval_test_questions.csv')\nhits = []\nfor r in tq.itertuples():\n    form = DOC_FORM.get(r.source_doc_id)      # map doc -> form_number (None for SOPs)\n    got = [x['doc_id'] for x in search_policy(r.question, form or '')]\n    hits.append(r.source_doc_id in got)\nprint('recall@5 =', round(sum(hits)/len(hits), 3))",
+out:"recall@5 report.",chk:"recall@5 ≥ 0.90 (success criteria); wizard index vs Python index compared.",
+err:["Low recall on SOP questions: the edition filter excluded them; always OR in SOP/CAT_BULLETIN."],
+n:"Now we measure. For every test question we know which document should come back. Recall at five is the share of questions where it appears in the top five. Our target is ninety percent. Run it on both indexes, the wizard one and the Python one, and compare. This number is what you show in your demo."},
+{p:4,t:"Index adjuster notes (optional)",o:"G2",f:["sql","aoai","srch"],e:["aoai_srch"],
+why:"Notes add claim-specific context (\"insured reported pipe burst\"). Only masked text, filterable by claim_number.",
+do:["Read claim_note from gold (already masked)","One note = one chunk; doc_type = 'CLAIM_NOTE', claim_number set","Upload to the same index; filter by claim_number at query time"],
+out:"Notes searchable per claim.",chk:"Searching with filter claim_number eq 'CLM-0006369' returns only that claim's notes.",
+err:["Indexing all 43K notes at once costs more; start with notes for open claims."],
+n:"Optional but powerful: adjuster notes. They're already masked in gold. We index each note with its claim number, so the agent can pull the story of one claim without seeing anyone else's."},
+// ---------------- PHASE 5
+{p:5,t:"MCP tool contracts",o:"G4 (with G3)",f:["mcp"],e:[],
+why:"Tools are the agent's hands. Clear names, inputs and outputs make the agent reliable.",
+do:["get_claim_status(claim_number) → row from v_claim_summary","search_policy(question, form_number) → top 5 chunks with section_title, doc_id","create_review_task(claim_number, reasons[]) → task id","Document each in docs/contracts.md with examples"],
+code:"get_claim_status  in : {\"claim_number\": \"CLM-0006369\"}\n                  out: {\"claim_status\":\"CLOSED\",\"peril_code\":\"FLOOD\",\"form_number\":\"PHM-HO3 (01 23)\",\n                        \"coverage_decision\":\"EXCLUDED\",\"form_reference\":\"Section 5.3(a)\", ...}\nsearch_policy     in : {\"question\":\"Is flood covered?\",\"form_number\":\"PHM-HO3 (01 23)\"}\n                  out: [{\"doc_id\":\"DOC-FORM-F02\",\"section_title\":\"SECTION 5 - EXCLUSIONS\",\"content\":\"...\"}]\ncreate_review_task in: {\"claim_number\":\"CLM-0001234\",\"reasons\":[\"attorney represented\"]}\n                  out: {\"task_id\":\"RT-00017\",\"assigned_to\":\"SUPERVISOR\"}",
+out:"Approved tool contracts.",chk:"G3 can write the agent against the contract before the servers exist (mock them).",
+err:["Tools that return whole tables: return only what the agent needs."],
+n:"Before writing servers, G4 and G3 agree the three tools: one reads a claim, one searches the policy, one creates a human review task. Exact inputs and outputs, with examples. G3 can even start building the agent against fake versions of these tools."},
+{p:4.9,t:"",o:"",f:[],e:[],skip:1},
+{p:5,t:"Build MCP server: claims-db",o:"G4",f:["mcp","sql"],e:["sql_mcp"],
+why:"Wraps Azure SQL safely: parameterised queries, read-only identity, input validation.",
+do:["Use the MCP Python SDK (FastMCP)","Validate claim_number with a regex (CLM-\\d{7})","Query v_claim_summary with parameters only","Return JSON; never return PII"],
+code:"from mcp.server.fastmcp import FastMCP\nimport re, sqlalchemy as sa\nmcp = FastMCP('claims-db')\n@mcp.tool()\ndef get_claim_status(claim_number: str) -> dict:\n    \"\"\"Return status, policy, form edition, decision and totals for one claim.\"\"\"\n    if not re.fullmatch(r'CLM-\\d{7}', claim_number):\n        return {'error': 'INVALID_CLAIM_ID_FORMAT'}\n    with eng.connect() as c:\n        r = c.execute(sa.text('SELECT * FROM v_claim_summary WHERE claim_number=:n'), {'n': claim_number}).mappings().first()\n    return dict(r) if r else {'error': 'CLAIM_NOT_FOUND'}\nif __name__ == '__main__':\n    mcp.run(transport='streamable-http')",
+out:"A running MCP server exposing get_claim_status.",chk:"MCP Inspector call returns CLM-0006369 details; 'abc' returns INVALID_CLAIM_ID_FORMAT.",
+err:["String-formatting SQL (f\"...{claim_number}\"): SQL injection. Always parameters."],
+n:"The first MCP server wraps our SQL database. Notice three safety habits: we validate the claim number format, we use parameterised queries so nobody can inject SQL, and the view has no personal data. Test it with the MCP Inspector before connecting the agent."},
+{p:5,t:"Build MCP servers: policy-search and escalation",o:"G4",f:["mcp","srch"],e:["srch_mcp"],
+why:"policy-search wraps the retrieval function from step 37; escalation records a human review task.",
+do:["policy-search: expose search_policy(question, form_number) returning top 5 chunks","escalation: create_review_task writes to a review_task table in Azure SQL (id, claim, reasons, status, created_ts)","Log every tool call (who, what, when) for audit"],
+code:"@mcp.tool()\ndef search_policy(question: str, form_number: str) -> list[dict]:\n    \"\"\"Search policy forms, endorsements and SOPs for the given form edition.\"\"\"\n    return [{k: r[k] for k in ('doc_id','section_title','content')} for r in _search(question, form_number)]\n\n@mcp.tool()\ndef create_review_task(claim_number: str, reasons: list[str]) -> dict:\n    \"\"\"Send a claim to a human adjuster with the reasons.\"\"\"\n    with eng.begin() as c:\n        tid = c.execute(sa.text(\"INSERT INTO review_task(claim_number,reasons,status) OUTPUT inserted.task_id VALUES(:c,:r,'OPEN')\"),\n                        {'c': claim_number, 'r': '; '.join(reasons)}).scalar()\n    return {'task_id': f'RT-{tid:05d}', 'assigned_to': 'SUPERVISOR'}",
+out:"Three tools available to the agent.",chk:"All three callable from MCP Inspector; review_task rows appear in SQL.",
+err:["Search tool returning 50 chunks: the model drowns. Keep top 5."],
+n:"Two more tools. Policy-search simply wraps the search function we already tested. Escalation writes a review task into SQL so a supervisor sees it. Every tool call is logged for audit; regulators like to know who asked what."},
+{p:5,t:"LangGraph agent: router and state",o:"G3",f:["agent","mcp","aoai"],e:["mcp_agent","agent_aoai"],
+why:"The agent decides which tools to call, in which order, and remembers facts between steps.",
+do:["State: question, claim_number, claim facts, retrieved chunks, escalation reasons, answer","Nodes: parse → get_claim → check_escalation → search_policy → answer → guardrails","Edges: skip get_claim if no claim number; go to escalate if rules hit"],
+code:"from typing import TypedDict\nfrom langgraph.graph import StateGraph, END\nclass S(TypedDict, total=False):\n    question: str; claim_number: str; claim: dict; chunks: list; reasons: list; answer: str\ng = StateGraph(S)\nfor name, fn in [('parse', parse), ('get_claim', get_claim), ('escalation', check_escalation),\n                 ('retrieve', retrieve), ('answer', answer), ('guard', guardrails)]: g.add_node(name, fn)\ng.set_entry_point('parse')\ng.add_conditional_edges('parse', lambda s: 'get_claim' if s.get('claim_number') else 'retrieve')\ng.add_edge('get_claim', 'escalation'); g.add_edge('escalation', 'retrieve')\ng.add_edge('retrieve', 'answer'); g.add_edge('answer', 'guard'); g.add_edge('guard', END)\napp = g.compile()",
+out:"A compiled graph you can invoke with a question.",chk:"app.invoke({'question':'Is the flood loss on CLM-0006369 covered?'}) reaches END.",
+err:["Letting the model choose every step freely: deterministic routing is easier to test."],
+n:"Now the brain. The LangGraph agent has a state, the facts it collects, and nodes, the steps it takes. If the question has a claim number, it fetches the claim first, checks escalation rules, then searches the policy for that claim's edition, writes the answer and runs guardrails. Simple, predictable, testable."},
+{p:5,t:"Escalation rules in code",o:"G3",f:["agent","mcp"],e:["mcp_agent"],
+why:"Some decisions must go to a human, every time. These rules come from SOP-06.",
+do:["Attorney represented → escalate","Fraud score ≥ 0.80 → escalate (SIU)","Litigation → escalate","Total incurred > adjuster authority → escalate","When any rule hits: call create_review_task and say so in the answer"],
+code:"def check_escalation(s):\n    c, r = s['claim'], []\n    if c['attorney_rep_flag'] == 'Y': r.append('attorney represented (SOP-06 2.1)')\n    if float(c['fraud_score']) >= 0.80: r.append('fraud score >= 0.80, SIU referral (SOP-06 2.3)')\n    if c['litigation_flag'] == 'Y': r.append('litigation (SOP-06 2.4)')\n    if float(c['total_incurred']) > float(c['authority_limit']): r.append('over adjuster authority (SOP-06 1.6)')\n    if r: tools.create_review_task(s['claim_number'], r)\n    return {'reasons': r}",
+out:"Escalation decided by code, not by the model.",chk:"The 15 escalation questions in the golden set: 12 escalate, 3 controls don't.",
+err:["Asking the LLM 'should we escalate?': it may say no. Rules are code."],
+n:"Escalation is too important to leave to the language model. These four rules come straight from SOP-06, written as plain Python. If any rule hits, the agent creates a review task and tells the adjuster why."},
+{p:5,t:"Answer with citations and guardrails",o:"G3",f:["agent","aoai"],e:["agent_aoai"],
+why:"The answer must use only the facts and chunks we retrieved, cite the section, and say \"I don't know\" when the sources don't answer.",
+do:["System prompt: answer only from CLAIM FACTS and POLICY CHUNKS; cite [doc_id, section]; if missing say I don't know","Guardrails: reject answers with no citation; block SSN patterns; no payment approvals","Return answer + citations + escalation reasons"],
+code:"SYSTEM = '''You are a claims assistant. Use ONLY the CLAIM FACTS and POLICY CHUNKS below.\nCite every policy statement as [doc_id, section]. If the sources do not answer, reply \"I don't know.\"\nNever approve payments or deny coverage yourself; recommend and cite.'''\ndef answer(s):\n    ctx = f\"CLAIM FACTS:\\n{s.get('claim')}\\n\\nPOLICY CHUNKS:\\n\" + '\\n---\\n'.join(\n          f\"[{c['doc_id']}, {c['section_title']}]\\n{c['content']}\" for c in s['chunks'])\n    r = llm.invoke([('system', SYSTEM), ('user', ctx + '\\n\\nQUESTION: ' + s['question'])])\n    return {'answer': r.content}\ndef guardrails(s):\n    a = s['answer']\n    if re.search(r'\\b\\d{3}-\\d{2}-\\d{4}\\b', a): a = 'Blocked: answer contained personal data.'\n    elif \"I don't know\" not in a and '[' not in a: a = \"I don't know (no citation found).\"\n    return {'answer': a}",
+out:"Grounded answers with citations.",chk:"CLM-0006369 → 'Not covered … [DOC-FORM-F02, SECTION 5 - EXCLUSIONS]'.",
+err:["Putting all 200 chunks in the prompt: cost and confusion. Top 5 only."],
+n:"The last agent step writes the answer. The system prompt is strict: only use the facts and chunks we gave you, cite every statement, and say 'I don't know' when the sources are silent. Guardrails then check the answer: no personal data, and a citation must be present."},
+{p:5,t:"End-to-end smoke test",o:"G3 + G4",f:["agent","mcp","sql","srch","aoai"],e:["sql_mcp","srch_mcp","mcp_agent","agent_aoai"],
+why:"Prove the whole chain works before evals and UI.",
+do:["Run 5 questions: a coverage question, a status question, an escalation case, a trick (auto flood), an unanswerable","Check facts against SQL and citations against the PDF","Log each run to LangSmith"],
+code:"for q in ['Is the flood loss on CLM-0006369 covered?',\n          'What is the status of CLM-0001001?',\n          'Can the adjuster close CLM-<an attorney claim> without escalation?',\n          'Is flood damage to a car covered under the auto form?',\n          'What is the CEO of Palmetto Harbor Mutual?']:\n    print(q, '->', app.invoke({'question': q})['answer'][:200])",
+out:"5 correct answers with citations / escalation / I don't know.",chk:"All 5 behave as expected; traces visible in LangSmith.",
+err:["Testing only happy paths. Always include a trick and an unanswerable question."],
+n:"Smoke test: five questions that cover the main behaviours. A coverage question with a citation, a simple status lookup, an escalation, a trick question, and one the agent must refuse with 'I don't know'. If all five pass, we're ready for proper evaluation."},
+// ---------------- PHASE 6
+{p:6,t:"Evaluation dataset in LangSmith",o:"G6",f:["ls"],e:["agent_ls"],
+why:"A fixed set of questions with expected answers lets us measure every change.",
+do:["Use the golden questions (from the full kit) or build 50 from the POC: coverage, status, trick, unanswerable, escalation","Load into a LangSmith dataset with expected answer, source section, expected escalation","Version it: never edit questions silently"],
+code:"from langsmith import Client\nls = Client()\nds = ls.create_dataset('phm-golden-v1')\nfor r in golden.itertuples():\n    ls.create_example(inputs={'question': r.question},\n                      outputs={'answer': r.expected_answer, 'section': r.source_sections, 'escalate': r.expected_escalation},\n                      dataset_id=ds.id)",
+out:"Dataset phm-golden-v1 in LangSmith.",chk:"Dataset shows all examples with outputs.",
+err:["Changing expected answers to make scores look better."],
+n:"Now G6 makes quality measurable. We load our golden questions into a LangSmith dataset: each with the expected answer, the section that proves it, and whether it should escalate. This becomes the exam the agent sits after every change."},
+{p:6,t:"Graders and release gates",o:"G6",f:["ls"],e:["agent_ls"],
+why:"Automatic graders turn answers into scores; gates decide if a version can ship.",
+do:["Correctness: LLM-as-judge vs expected answer","Citation: answer contains the expected section","Escalation: matches expected flag (miss = 0)","Unanswerable: says I don't know","Gate: groundedness ≥ 95%, citation ≥ 98%, escalation miss = 0"],
+code:"from langsmith.evaluation import evaluate\ndef citation(run, ex): return {'key':'citation', 'score': int(ex.outputs['section'].split('|')[0][:12] in run.outputs['answer'])}\ndef escalation(run, ex):\n    got = 'Y' if run.outputs.get('reasons') else 'N'\n    return {'key':'escalation_match', 'score': int(got == ex.outputs['escalate'])}\nres = evaluate(lambda x: app.invoke(x), data='phm-golden-v1', evaluators=[citation, escalation],\n               experiment_prefix='agent-v1')",
+out:"An experiment with scores per metric.",chk:"Scores visible in LangSmith; a failing gate blocks deployment in CI (step 52).",
+err:["Only one overall score: you can't see what broke. Keep metrics separate."],
+n:"Graders score each answer automatically: is it correct, does it cite the right section, did it escalate when it should. The release gate is simple: if citation drops below ninety-eight percent or we miss even one escalation, that version does not ship."},
+{p:6,t:"Chat UI (Streamlit)",o:"G6",f:["ui","agent"],e:["agent_ui","user_ui"],
+why:"Adjusters need a simple screen: ask, see the answer, citations and escalation.",
+do:["Text box for the question","Show answer, citations as expandable source snippets, and a red banner if escalated","Add thumbs up/down feedback logged to LangSmith"],
+code:"import streamlit as st\nst.title('Claims Copilot')\nq = st.chat_input('Ask about a claim or policy')\nif q:\n    st.chat_message('user').write(q)\n    out = app.invoke({'question': q})\n    if out.get('reasons'): st.error('Escalated: ' + '; '.join(out['reasons']))\n    st.chat_message('assistant').write(out['answer'])\n    for c in out.get('chunks', [])[:3]:\n        with st.expander(f\"{c['doc_id']} · {c['section_title']}\"): st.write(c['content'][:800])",
+out:"A working chat page locally (streamlit run ui/app.py).",chk:"Demo the 5 smoke-test questions in the UI.",
+err:["Calling Azure from the browser: always call from the server side."],
+n:"The chat screen is deliberately simple: ask a question, see the answer, open the sources, and a red banner when the case is escalated. Thumbs up and down go to LangSmith, so real feedback improves the next version."},
+// ---------------- PHASE 7
+{p:7,t:"Containerise the app",o:"G5",f:["aca","mcp","agent","ui"],e:[],
+why:"A container runs the same on a laptop and in Azure.",
+do:["One Dockerfile for MCP servers + agent + UI (POC), or one per service later","Pass endpoints as environment variables; no secrets in the image"],
+code:"FROM python:3.11-slim\nRUN apt-get update && apt-get install -y curl gnupg && \\\n    curl https://packages.microsoft.com/keys/microsoft.asc | apt-key add - && \\\n    curl https://packages.microsoft.com/config/debian/12/prod.list > /etc/apt/sources.list.d/mssql.list && \\\n    apt-get update && ACCEPT_EULA=Y apt-get install -y msodbcsql18\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nEXPOSE 8501\nCMD [\"streamlit\", \"run\", \"ui/app.py\", \"--server.port=8501\", \"--server.address=0.0.0.0\"]",
+out:"docker build works; docker run shows the UI on localhost:8501.",chk:"Container answers the smoke-test questions.",
+err:["Missing ODBC driver in the image: SQL calls fail in the cloud only."],
+n:"We package everything in a container so it behaves the same everywhere. The only tricky part is the SQL Server ODBC driver; it must be installed inside the image, or SQL calls will fail once deployed."},
+{p:7,t:"Deploy to Azure Container Apps",o:"G5",f:["aca","mi","kv"],e:["gha_aca"],
+why:"Container Apps runs containers without managing servers, scales to zero, and supports managed identity.",
+do:["az containerapp up from the repo (creates registry + environment)","Enable system-assigned managed identity on the app","Grant that identity: Key Vault Secrets User, Search Index Data Reader, Cognitive Services OpenAI User, SQL db_datareader (via CREATE USER FROM EXTERNAL PROVIDER)"],
+code:"az containerapp up -n phm-copilot -g rg-phm-g1 -l eastus2 --source . --ingress external --target-port 8501 \\\n  --env-vars OPENAI_ENDPOINT=... SEARCH_ENDPOINT=... SEARCH_INDEX=phm-policy-chunks KEY_VAULT=kv-phm-g1\naz containerapp identity assign -n phm-copilot -g rg-phm-g1 --system-assigned\n-- in Azure SQL (as Entra admin):\nCREATE USER [phm-copilot] FROM EXTERNAL PROVIDER; ALTER ROLE db_datareader ADD MEMBER [phm-copilot];",
+out:"A public HTTPS URL for the Claims Copilot.",chk:"Open the URL; the flood question works in the cloud.",
+err:["403 from Search/OpenAI: roles not assigned to the app identity, or not yet propagated."],
+n:"Deployment is one command: container apps up. It builds the image, creates a registry and gives you a URL. Then we give the app its own identity and the roles it needs. No passwords anywhere."},
+{p:7,t:"CI/CD with GitHub Actions",o:"G5 + G6",f:["gha","gh","aca","ls"],e:["gha_aca"],
+why:"Every change is tested and evaluated automatically before it reaches users.",
+do:["On pull request: lint + unit tests + DQ gates on a sample + eval run (gates)","On merge to main: build image, deploy to Container Apps","Use OIDC federated login (no Azure secrets in GitHub)"],
+code:"name: ci-cd\non: { pull_request: {}, push: { branches: [main] } }\npermissions: { id-token: write, contents: read }\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-python@v5\n        with: { python-version: '3.11' }\n      - run: pip install -r requirements.txt && pytest -q && python evals/run_gates.py\n  deploy:\n    if: github.ref == 'refs/heads/main'\n    needs: test\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: azure/login@v2\n        with: { client-id: '${{ secrets.AZURE_CLIENT_ID }}', tenant-id: '${{ secrets.AZURE_TENANT_ID }}', subscription-id: '${{ secrets.AZURE_SUBSCRIPTION_ID }}' }\n      - run: az containerapp up -n phm-copilot -g rg-phm-g1 --source .",
+out:".github/workflows/ci-cd.yml running on every PR.",chk:"A PR that breaks a gate shows a red check and cannot merge.",
+err:["Storing a client secret in GitHub: use OIDC federation instead."],
+n:"GitHub Actions is our conveyor belt. Every pull request runs tests, data gates and the evaluation; if a gate fails, the change can't merge. When code reaches main, it deploys automatically. We log in to Azure with OIDC, so there is no Azure password stored in GitHub."},
+{p:7,t:"Schedule daily data and index refresh",o:"G1 + G2 + G5",f:["gha","py","blob","sql","srch"],e:["blob_py","py_sql","aoai_srch"],
+why:"New CDC files and changed PDFs arrive daily. No ADF needed: a scheduled workflow runs our Python.",
+do:["Workflow on schedule (cron) runs: bronze → silver → CDC → gold → DQ gates → load SQL","Then re-chunk and re-embed only new/changed PDFs (compare blob last_modified)","Alternative: Azure Container Apps job or Azure Functions timer"],
+code:"name: daily-refresh\non:\n  schedule: [ { cron: '0 6 * * *' } ]   # 06:00 UTC daily\n  workflow_dispatch: {}\njobs:\n  refresh:\n    runs-on: ubuntu-latest\n    permissions: { id-token: write, contents: read }\n    steps:\n      - uses: actions/checkout@v4\n      - uses: azure/login@v2\n        with: { client-id: '${{ secrets.AZURE_CLIENT_ID }}', tenant-id: '${{ secrets.AZURE_TENANT_ID }}', subscription-id: '${{ secrets.AZURE_SUBSCRIPTION_ID }}' }\n      - run: pip install -r requirements.txt\n      - run: python data_pipeline/run_all.py && python data_pipeline/dq.py\n      - run: python knowledge/index.py --changed-only",
+out:"Daily refresh without manual work.",chk:"Run it manually (workflow_dispatch); new CDC claims appear in SQL.",
+err:["Re-embedding everything daily: slow and costly. Only changed documents."],
+n:"Fresh data every day without any data-engineering tool: a scheduled GitHub workflow runs our Python pipeline, the quality gates, and re-indexes only the documents that changed. If a gate fails, yesterday's data stays live."},
+{p:7,t:"Monitoring, security review, cost control",o:"G5",f:["mon","kv","mi","cost"],e:[],
+why:"Production means knowing when it breaks, who accessed what, and what it costs.",
+do:["Application Insights on the container app: errors, latency","Alerts: error rate > 5%, latency p95 > 5 s, budget 80%","Security checklist: no keys in code, managed identities only, SQL firewall closed to public except needed, no PII in logs","Scale to zero when idle; delete the wizard index after comparison"],
+out:"A dashboard + alerts + completed checklist.",chk:"Trigger a test error and receive the alert.",
+err:["Logging full prompts with personal data. Log ids, not content."],
+n:"Running in production means three things: we know when it breaks, it's secure, and it doesn't overspend. Application Insights and alerts cover the first, the security checklist the second, and budgets plus scale-to-zero the third."},
+{p:7,t:"Final demo and handover",o:"All",f:["src","blob","py","sql","di","aoai","srch","mcp","agent","ui","ls","gha"],e:["src_blob","blob_py","py_sql","blob_di","di_aoai","aoai_srch","sql_mcp","srch_mcp","mcp_agent","agent_ui","user_ui","agent_ls"],
+why:"Show the business value with evidence, not slides.",
+do:["Live demo: coverage question with citation, escalation case, unanswerable question","Show numbers: DQ recall, recall@5, eval scores, latency, monthly cost","Show the architecture and the CI/CD run","Hand over: README, runbook, contracts, known gaps, next steps"],
+out:"A 15-minute demo per team + repo handover.",chk:"Each metric in success_criteria.md is reported with its value.",
+err:["Demo with no numbers. Every claim needs a metric."],
+n:"Final step: the demo. Ask the agent a coverage question and show the citation, show an escalation, and show it saying 'I don't know' when it should. Then show the numbers: data quality, retrieval recall, evaluation scores, speed and cost. That's what turns a class project into a portfolio project you can defend in any interview."}
+].filter(s=>!s.skip);
+
+{
+const C={src:'#9fb3c8',ops:'#e6edf5',sto:'#5eead4',ai:'#ff5c8a',kn:'#b9a6ff',dat:'#8fd3ff',qa:'#ffffff'};
+const N=[
+ ['portal',30,40,230,80,'ops','Azure portal / CLI','az login'],['src',30,150,230,80,'src','Source files','CSV · PDFs · catalog'],['dev',30,260,230,80,'ops','Dev laptop','Python · VS Code'],
+ ['gh',30,370,230,80,'ops','GitHub repo','code · PRs'],['gha',30,480,230,80,'ops','GitHub Actions','CI/CD · schedule'],['user',30,610,230,80,'qa','Adjuster','asks questions'],
+ ['blob',320,60,300,130,'sto','Blob Storage','bronze · silver · gold · docs'],['py',320,230,300,90,'dat','Python pipelines','pandas: clean, mask, CDC'],['sql',320,360,300,90,'dat','Azure SQL','gold tables + views'],
+ ['kv',320,490,300,80,'ops','Key Vault','secrets'],['mi',320,590,300,70,'ops','Managed Identity','RBAC · no passwords'],
+ ['di',680,60,300,90,'kn','Document Intelligence','layout · OCR'],['aoai',680,190,300,90,'ai','Azure OpenAI','embed · chat'],['srch',680,320,300,90,'kn','Azure AI Search','hybrid · semantic'],
+ ['cost',1030,60,290,90,'ops','Cost Management','budget alerts'],['mon',1030,190,290,90,'ops','Monitor + App Insights','errors · latency'],
+ ['mcp',690,480,290,90,'ai','MCP servers','claims · policy · escalate'],['agent',1020,480,290,90,'ai','LangGraph agent','route · retrieve · answer'],['ui',1020,615,290,90,'qa','Chat UI','Streamlit'],
+ ['ls',1380,480,200,90,'qa','LangSmith','traces · evals']
+];
+const E={src_blob:'M260 190 C290 190 290 125 320 125',blob_py:'M470 190 V230',py_sql:'M470 320 V360',blob_di:'M620 105 H680',di_aoai:'M830 150 V190',aoai_srch:'M830 280 V320',
+ blob_srch:'M620 160 C650 160 650 365 680 365',sql_mcp:'M620 405 C650 405 650 525 690 525',srch_mcp:'M830 410 V480',mcp_agent:'M980 525 H1020',agent_ui:'M1165 570 V615',
+ user_ui:'M260 650 C500 750 900 750 1020 660',agent_aoai:'M1100 480 C1100 400 1010 330 950 280',agent_ls:'M1310 525 H1380',gha_aca:'M260 520 C420 520 560 470 665 470'};
+const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+$('frames').innerHTML=`<g class="nd" id="n_rg"><rect x="290" y="20" width="1060" height="725" rx="22" class="frame bx" stroke="rgba(143,211,255,.45)"/><text x="310" y="46" fill="#8fd3ff" font-size="15" font-weight="600">Azure resource group · rg-phm-&lt;group&gt;</text></g>
+<g class="nd" id="n_aca"><rect class="bx frame" x="665" y="440" width="670" height="290" rx="18" stroke="rgba(255,92,138,.6)" fill="rgba(255,92,138,.04)"/><text x="680" y="463" fill="#ff5c8a" font-size="15" font-weight="600">Azure Container Apps</text></g>`;
+$('edges').innerHTML=Object.entries(E).map(([k,d])=>`<path id="e_${k}" class="ed" d="${d}" marker-end="url(#arr)"/>`).join('');
+$('nodes').innerHTML=N.map(([id,x,y,w,h,c,t,s])=>{const col=C[c];const extra=id==='blob'?['bronze','silver','gold','docs'].map((b,i)=>`<rect x="${x+20+i*68}" y="${y+86}" width="60" height="26" rx="6" fill="${['#c98a5a','#c8d1dc','#f2c14e','#b9a6ff'][i]}" fill-opacity=".28" stroke="${['#c98a5a','#c8d1dc','#f2c14e','#b9a6ff'][i]}"/><text x="${x+50+i*68}" y="${y+104}" fill="#fff" font-size="12" text-anchor="middle">${b}</text>`).join(''):'';
+ const ty=id==='blob'?y+36:y+h/2-4;
+ return `<g class="nd" id="n_${id}"><rect class="bx" x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${col}" fill-opacity=".12" stroke="${col}" stroke-width="1.7"/><circle cx="${x+16}" cy="${ty-6}" r="5" fill="${col}"/><text x="${x+28}" y="${ty}" fill="#fff" font-size="18" font-weight="700">${t}</text><text x="${x+28}" y="${ty+22}" fill="#c7d7e8" font-size="14">${s}</text>${extra}</g>`;}).join('');
+$('phases').innerHTML=PH.map((p,i)=>`<button data-p="${i}">${p}</button>`).join('');
+$('pick').innerHTML=S.map((s,i)=>`<option value="${i}">${i+1}. ${esc(s.t)}</option>`).join('');
+let cur=0;
+function draw(){
+  const s=S[cur],F=new Set(s.f),EE=new Set(s.e),all=F.size===0;
+  const fx=new Set([...F]);if(s.f.includes('aca')||s.f.some(x=>['mcp','agent','ui'].includes(x)))fx.add('aca');
+  document.querySelectorAll('#nodes .nd').forEach(g=>{const id=g.id.slice(2);g.classList.toggle('on',F.has(id));g.classList.toggle('dim',!all&&!F.has(id));});
+  $('n_aca').classList.toggle('on',s.f.includes('aca'));$('n_aca').classList.toggle('dim',!all&&!fx.has('aca'));$('n_rg').classList.toggle('dim',false);
+  document.querySelectorAll('.ed').forEach(p=>{const k=p.id.slice(2);p.classList.toggle('on',EE.has(k));p.classList.toggle('dim',!EE.has(k));});
+  $('dots').innerHTML=RM?'':[...EE].map((k,i)=>`<circle r="6.5" fill="#fff" filter="url(#glow)"><animateMotion dur="1.7s" begin="${(i*.2).toFixed(1)}s" repeatCount="indefinite"><mpath href="#e_${k}"/></animateMotion></circle>`).join('');
+  const code=s.code?`<h3>Code / commands</h3><div class="code"><button type="button" id="cp">Copy</button><pre><code>${esc(s.code)}</code></pre></div>`:'';
+  $('card').innerHTML=`<div class="fade"><div class="meta"><span class="pill">Phase ${PH[s.p]}</span><span class="pill">Step ${cur+1} of ${S.length}</span><span class="pill own">Owner: ${esc(s.o)}</span></div>
+   <h2>${esc(s.t)}</h2><div class="why">${esc(s.why)}</div><h3>Do it</h3><ol>${s.do.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
+   <h3>Output</h3><p style="margin:0">${esc(s.out)}</p><h3>Done check</h3><div class="ok">${esc(s.chk)}</div></div>
+   <div class="fade">${code}<h3>Common errors and fixes</h3><ul class="err">${s.err.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
+  $('notes').textContent=s.n;
+  $('pick').value=cur;$('prog').style.width=((cur+1)/S.length*100)+'%';
+  document.querySelectorAll('#phases button').forEach(b=>b.classList.toggle('on',+b.dataset.p===s.p));
+  const cp=$('cp');if(cp)cp.onclick=()=>{try{navigator.clipboard.writeText(s.code).then(()=>{cp.textContent='Copied';setTimeout(()=>cp.textContent='Copy',1200)},()=>{cp.textContent='Select and copy'})}catch(e){cp.textContent='Select and copy'}};
+  try{history.replaceState(null,'','#step-'+(cur+1))}catch(e){}
+}
+function go(i){cur=Math.max(0,Math.min(S.length-1,i));draw();}
+$('next').onclick=()=>go(cur+1);$('prev').onclick=()=>go(cur-1);$('pick').onchange=e=>go(+e.target.value);
+$('phases').onclick=e=>{const b=e.target.closest('button');if(b)go(S.findIndex(s=>s.p===+b.dataset.p));};
+addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;if(e.key==='ArrowRight'){go(cur+1);e.preventDefault()}else if(e.key==='ArrowLeft'){go(cur-1);e.preventDefault()}});
+const m=/^#step-(\d+)$/.exec(location.hash);go(m?+m[1]-1:0);
+addEventListener('hashchange',()=>{const m=/^#step-(\d+)$/.exec(location.hash);if(m&&+m[1]-1!==cur)go(+m[1]-1);});
+}
+</script>
+</body>
+</html>
